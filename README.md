@@ -21,7 +21,7 @@
 | 제출 | `network_TeamN.pkl` + 코드(주석 필수) + PPT(팀원 소감 포함) |
 | 최종 | **12/8 최종발표 + Competition** (모의 Competition 12/1) |
 
-작업 기록은 [개발일지.md](개발일지.md)에 남긴다. Git 사용법·브랜치·커밋·PR 규칙은 👉 **[협업가이드.md](협업가이드.md)**
+👉 **지금 할 일은 [v2/할일.md](v2/할일.md)** — 실험은 안내문 기준으로 다시 만든 [v2](v2/README.md) 로 한다 (이전 버전은 [v1](v1)). 작업 기록은 [개발일지.md](개발일지.md)에 남긴다. Git 사용법·브랜치·커밋·PR 규칙은 👉 **[협업가이드.md](협업가이드.md)**
 
 ### 📦 저장소 구조 — clone만 하면 바로 실험 가능
 
@@ -30,6 +30,8 @@
 ```text
 fashion-mnist-optimization-team-project/
 ├── README.md                     # 프로젝트 소개 (이 문서)
+├── v2/                           # ★ 현재 실험 (안내문 기준): experiments.py · lib.py · 할일.md
+├── v1/                           # 이전 버전 보관 (baseline.py · compare.py · 할일.md)
 ├── 협업가이드.md                  # Git · 브랜치 · 커밋 · PR 방법
 ├── 개발일지.md                    # 일지 + 실험 기록 표
 ├── common/                       # 교재 공통 코드
