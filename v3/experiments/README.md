@@ -37,12 +37,12 @@ flowchart LR
 
 팀은 **팀장 포함 3명**: 팀장이 트랙 2개, 나머지 팀원 2명이 1개씩 맡는다.
 
-| 트랙 | 파일 | 담당 (팀장 ×2, 팀원 ×1, 팀원 ×1) |
+| 트랙 | 파일 | 담당 |
 |---|---|---|
-| SGD | `s2_sgd.py` | |
-| Momentum | `s2_momentum.py` | |
-| AdaGrad | `s2_adagrad.py` | |
-| Adam | `s2_adam.py` | |
+| SGD | `s2_sgd.py` | 강우 |
+| Momentum | `s2_momentum.py` | 유민 |
+| AdaGrad | `s2_adagrad.py` | 한민서 |
+| Adam | `s2_adam.py` | 강우 |
 
 ```bash
 # 0) 브랜치 만들기 (test 에서 시작)

@@ -198,9 +198,10 @@ flowchart LR
 
 | 역할 | 담당 | 파일 |
 |---|---|---|
-| 모델 결정 · 비교 · 최종 모델 · pkl 제출 | 팀장 | `s1_structure.py`, `s2_compare.py`, `final_save.py` |
-| 옵티마이저 트랙 2개 | 팀장 | `s2_____.py` × 2 |
-| 옵티마이저 트랙 1개씩 | 팀원 2명 | `s2_____.py` |
+| 모델 결정 · 비교 · 최종 모델 · pkl 제출 | 강우 | `s1_structure.py`, `s2_compare.py`, `final_save.py` |
+| SGD · Adam 트랙 | 강우 | `s2_sgd.py`, `s2_adam.py` |
+| Momentum 트랙 | 유민 | `s2_momentum.py` |
+| AdaGrad 트랙 | 한민서 | `s2_adagrad.py` |
 | ②③④ 초깃값 · BN · 정규화 | 트랙이 끝난 뒤 분담 | (다음 단계) |
 
 ---
