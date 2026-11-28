@@ -31,22 +31,24 @@ import team_common as S
 OPTIMIZER = 'momentum'                   # 이 파일의 옵티마이저 (바꾸지 않음)
 OPTIMIZER_PARAM = {'momentum': 0.9} # 학습률 외 고유 값 (교재 기본값 0.9, 바꿔 봐도 됨)
 
-STEP = 'manual'                     # 'manual' → 'random' → 'confirm' 순서로 바꿔 가며 실행
+STEP = 'confirm'                    # 'manual' → 'random' → 'confirm' 순서로 바꿔 가며 실행
 
 # 1) 수동 탐색: 학습률 후보 (교재 기본값 0.01 주변)
 MANUAL_LR = [0.1, 0.03, 0.01, 0.003, 0.001]
 
 # 2) 무작위 탐색: lr = 10 ** uniform(LR_RANGE), weight decay = 10 ** uniform(WD_RANGE)  (교재 6.5.3)
-ROUND = 1                           # 범위를 좁혀 다시 할 때 2 (이전 라운드 결과 파일은 남는다)
-LR_RANGE = (-4, -1)                 # 10^-4 ~ 10^-1  ← 1) 결과를 보고 고친다
-WD_RANGE = (-8, -4)                 # 10^-8 ~ 10^-4 (교재 범위)
+ROUND = 2                           # 범위를 좁혀 다시 할 때 2 (이전 라운드 결과 파일은 남는다)
+LR_RANGE = (-1.70, -1.51)           # 10^-1.70 ~ 10^-1.51 ← 1라운드 상위 5개 범위
+WD_RANGE = (-7.25, -5.19)           # 10^-7.25 ~ 10^-5.19 ← 1라운드 상위 5개 범위
 SAMPLE_SEED = 100                   # 무작위로 뽑는 값의 seed (같은 seed = 같은 후보 → 재현 가능)
 
 # 3) 확인: 2) 에서 찾은 최고값
+USE_BATCHNORM = False               # 배치 정규화 on/off (이 파일에서만 토글, 공통 조건은 건드리지 않음)
+
 BEST_LR = 0.01
 BEST_WD = 0
 
-QUICK = False                       # True: 데이터 1,000장·1 epoch 로 코드만 확인 (결과는 quick_ 파일)
+QUICK = False                     # True: 데이터 1,000장·1 epoch 로 코드만 확인 (결과는 quick_ 파일)
 # =========================================
 
 
@@ -61,7 +63,7 @@ def __train(lr, weight_decay, epochs, seed=0):
     np.random.seed(seed)            # 가중치 초깃값·미니배치 순서 고정 → 같은 seed 면 같은 결과
     network = MultiLayerNetExtend(input_size=784, hidden_size_list=S.HIDDEN, output_size=10,
                                   activation=S.ACTIVATION, weight_init_std=S.WEIGHT_INIT,
-                                  weight_decay_lambda=weight_decay)
+                                  weight_decay_lambda=weight_decay, use_batchnorm=USE_BATCHNORM)
     optimizer_param = {'lr': lr}
     optimizer_param.update(OPTIMIZER_PARAM)
     trainer = Trainer(network, x_train, t_train, x_val, t_val,
