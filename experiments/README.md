@@ -9,13 +9,13 @@
 
 | 단계 | 파일 | 담당 | 무엇을 보이나 |
 |---|---|---|---|
-| 모델 결정 | `s1_structure.py` (`depth` → `width`) | 팀장 | 층 수(2~6층)·뉴런 수 → 4개 옵티마이저 **평균** val 이 가장 높은 구조 |
+| 모델 결정 | `s1_structure.py` (`depth` → `width`) | 팀장 | 층 수(2\~6층)·뉴런 수 → 4개 옵티마이저 **평균** val 이 가장 높은 구조 |
 | ① 옵티마이저 | `s2_sgd.py` · `s2_momentum.py` · `s2_adagrad.py` · `s2_adam.py` | 팀장 2개 · 팀원 2명 1개씩 | 각 옵티마이저의 **최선** (수동 탐색 → 무작위 탐색 → seed 3개 확인) |
 | ① 비교 | `s2_compare.py` | 팀장 | **각자 최선끼리** 같은 조건으로 비교 → 제안 옵티마이저 |
 | ②③④ | `s3_regularization.py` | 팀장 | 초깃값(He / Xavier) · 배치 정규화 · 드롭아웃 (교재 `MultiLayerNetExtend` 옵션만) |
 | 최종 | `final_save.py` | 팀장 | 최선의 모델 1개 → test 1회 → `../Competition/network_Team13.pkl` |
 | 보고서 그림 | `report_figures.py` | 팀장 | 저장된 결과 csv 로 최종 보고서 그림 9장 (`../results/report/`) |
-| 별도 트랙 | `minseoHan/exp00~05` | 한민서 | 자체 조건 0~5단계 (구조 → 옵티마이저 → 초깃값 → BN → 정규화 → 무작위 탐색 → 최종) |
+| 별도 트랙 | `minseoHan/exp00~05` | 한민서 | 자체 조건 0\~5단계 (구조 → 옵티마이저 → 초깃값 → BN → 정규화 → 무작위 탐색 → 최종) |
 
 ```mermaid
 flowchart LR
@@ -78,7 +78,7 @@ cd experiments
 | `adam/adam_wide_reg_*` | ②③④ 초깃값 · 배치 정규화 · 드롭아웃 비교 | s3_regularization (강우) |
 | `structure/` | 층 수 · 뉴런 수 × 옵티마이저 | s1_structure (강우) |
 | `batch/` | 배치 크기 32 · 64 · 256 (배치 크기만 바꿔 confirm) | s2_sgd (강우) |
-| `minseoHan/` | 한민서 0~5단계 (구조 → 옵티마이저 → 초깃값 → BN → 정규화 → 무작위 탐색 → 최종) | `minseoHan/exp*.py` (한민서) |
+| `minseoHan/` | 한민서 0\~5단계 (구조 → 옵티마이저 → 초깃값 → BN → 정규화 → 무작위 탐색 → 최종) | `minseoHan/exp*.py` (한민서) |
 | `compare/` | 4개 옵티마이저 비교 표 · 그래프 (기준값 vs 각자 최선) | s2_compare (팀장) |
 | `final/` | 최종 모델 `final.csv/png` + 테스트 평가 후보 9개 `final_candidates.csv` | final_save (팀장) |
 | `report/` | 최종 보고서(README) 그림 | report_figures (팀장) |

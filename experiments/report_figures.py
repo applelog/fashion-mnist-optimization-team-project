@@ -38,7 +38,8 @@ KFONT = next((n for n in ('Malgun Gothic', 'Apple SD Gothic Neo', 'AppleGothic',
 plt.rcParams.update({'font.family': KFONT, 'axes.unicode_minus': False, 'font.size': 10, 'axes.edgecolor': MUTED,
                      'axes.labelcolor': INK, 'xtick.color': MUTED, 'ytick.color': MUTED})
 OPTS = [('sgd', 'SGD', '강우'), ('momentum', 'Momentum', '유민'), ('adagrad', 'AdaGrad', '한민서'), ('adam', 'Adam', '강우')]
-TUNED = {'sgd': 'sgd_confirm.csv', 'momentum': 'momentum_confirm_lr0.01.csv', 'adam': 'adam_confirm.csv'}  # s2_compare 와 같은 파일
+TUNED = {'sgd': 'sgd_confirm.csv', 'momentum': 'momentum_confirm_lr0.01.csv', 'adagrad': 'adagrad_confirm.csv',
+         'adam': 'adam_confirm.csv'}  # s2_compare 와 같은 파일
 CLASSES = ['티셔츠/탑', '바지', '풀오버', '드레스', '코트', '샌들', '셔츠', '스니커즈', '가방', '앵클부츠']
 
 
@@ -104,16 +105,13 @@ save(fig, 'report_1_optimizers.png')
 # 2. 하이퍼파라미터 탐색 과정: 무작위 탐색 1·2라운드 (학습률별 val) ==========
 panels = [('SGD (강우)', ['sgd_random_r1.csv', 'sgd_random_r2.csv'], 'lr', 0.115, '5 epoch · [100]×4'),
           ('Momentum (유민)', ['momentum_random_r1.csv', 'momentum_random_r2.csv'], 'lr', 0.01, '5 epoch · [100]×4'),
-          ('Adam (강우)', ['adam_random_r1.csv', 'adam_random_r2.csv'], 'lr', 0.000783, '5 epoch · [100]×4'),
-          ('AdaGrad (한민서, 자체 조건)', ['minseoHan_04a_random_search_r1.csv', 'minseoHan_04b_random_search_r2.csv'],
-           'lr', 0.014164, '10·15 epoch · BN · 드롭아웃 함께 탐색')]
+          ('AdaGrad (한민서)', ['adagrad_random_r1.csv', 'adagrad_random_r2.csv'], 'lr', 0.0101, '5 epoch · [100]×4'),
+          ('Adam (강우)', ['adam_random_r1.csv', 'adam_random_r2.csv'], 'lr', 0.000783, '5 epoch · [100]×4')]
 fig, axes = plt.subplots(1, 4, figsize=(15, 3.9))
 for ax, (title, files, key, chosen, cond) in zip(axes, panels):
     shown = []
     for k, (f, color, marker) in enumerate(zip(files, (BLUE, ORANGE), ('o', 's'))):
-        rs = [r for r in rows(f) if r.get('optimizer', 'adagrad') in ('sgd', 'momentum', 'adam', 'adagrad')]
-        if 'minseoHan' in f:
-            rs = [r for r in rs if r['optimizer'] == 'adagrad']      # 한민서 탐색은 adagrad·adam 을 같이 뽑음 → adagrad 만
+        rs = rows(f)
         x = np.array([float(r[key]) for r in rs]); y = np.array([float(r['val_acc']) for r in rs])
         shown.append((y, x))
         ax.scatter(x, y, s=26, color=color, marker=marker, alpha=0.85, label='%d라운드 (%d회)' % (k + 1, len(rs)))
