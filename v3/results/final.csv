@@ -1,0 +1,2 @@
+﻿team_no,hidden,activation,weight_init,optimizer,lr,optimizer_param,weight_decay,use_batchnorm,use_dropout,dropout_ratio,batch_size,epochs,seed,use_val_for_train,train_acc,val_acc,test_acc,pkl,pkl_mb
+13,"[1024, 512, 256]",relu,he,adam,0.000391,"{'beta1': 0.9, 'beta2': 0.999}",3.21e-05,False,True,0.3,128,27,0,False,0.944,0.9014,0.8935,network_Team13.pkl,23.66
