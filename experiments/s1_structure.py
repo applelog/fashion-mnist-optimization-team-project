@@ -8,10 +8,10 @@
 
 한 옵티마이저에 유리한 구조를 고르지 않도록 4개 옵티마이저(교재 기본 학습률 = 과제 4번 설정)로 각각 학습하고,
 '4개 평균 val 정확도'가 가장 높은 구조를 고른다 → team_common.py 의 HIDDEN 에 적는다.
-실행: v3/experiments 폴더에서  python s1_structure.py
+실행: experiments 폴더에서  python s1_structure.py
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import time
 import numpy as np

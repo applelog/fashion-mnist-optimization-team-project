@@ -15,9 +15,9 @@ import time
 from pathlib import Path
 
 # 저장소 루트와 Neural_Net 폴더를 모듈 검색 경로 맨 앞에 추가
-# (11/29 팀 합치기: 지금 저장소에서는 v3/ 가 Neural_Net 역할 → 폴더 이름만 바꿈, 나머지 코드는 그대로)
-REPO = Path(__file__).resolve().parents[3]
-NN = REPO / "v3"
+# (11/29 팀 합치기: 지금 저장소에서는 저장소 최상위가 Neural_Net 역할 → 이 두 줄만 바꿈, 나머지 코드는 그대로)
+REPO = Path(__file__).resolve().parents[2]
+NN = REPO
 if str(NN) not in sys.path:
     sys.path.insert(0, str(NN))
 if str(REPO) not in sys.path:

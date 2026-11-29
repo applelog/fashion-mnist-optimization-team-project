@@ -10,10 +10,10 @@
   4) 교수님 입력(0~255 원본)에 맞춤: (x/255)·W1 = x·(W1/255) 이므로 W1 을 255 로 나눈다 (결과는 수학적으로 같음)
   5) 용량 줄이기: 층마다 남은 마지막 입력(1만 장)을 1장짜리로 바꾼다 (교수님 예시 pkl 이 49MB 인 이유)
   6) ../Competition/network_Team13.pkl 저장 → Competition 폴더에서  python check_Team13.py  로 확인
-실행: v3/experiments 폴더에서  python final_save.py
+실행: experiments 폴더에서  python final_save.py
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import pickle
 import numpy as np

@@ -1,6 +1,6 @@
 # 실험 폴더 — 13조 실험 설계
 
-> 실험 결과 · 분석 · 결론은 저장소 맨 앞 [README.md (최종 보고서)](../../README.md) 에 있습니다. 이 문서는 실험 코드의 설계와 사용법입니다.
+> 실험 결과 · 분석 · 결론은 저장소 맨 앞 [README.md (최종 보고서)](../README.md) 에 있습니다. 이 문서는 실험 코드의 설계와 사용법입니다.
 
 > 안내문 목표: **여러 비교 실험을 통해 제안하는 방법의 합리성을 증명**한다.
 > 조건: 교재 4·5·6장 기법만 · 6층 이하 · 학습/판단은 train·val 로만 (test 는 최종 평가 1회) · 수동 탐색 후 Randomized Search 필수
@@ -53,7 +53,7 @@ flowchart LR
 git switch test
 git pull
 git switch -c exp/이름-옵티마이저        # 예: exp/minji-adam
-cd v3/experiments
+cd experiments
 ```
 
 1. **(처음 한 번) 코드 확인**: 파일 맨 위 `QUICK = True` → `python s2_adam.py` (몇 초) → 에러 없으면 `QUICK = False` 로 되돌림
@@ -67,7 +67,7 @@ cd v3/experiments
 
 **하면 안 되는 것**: `team_common.py`·`common/` 수정 · test(t10k) 사용 · 다른 트랙 파일 수정 · 남의 결과 파일 덮어쓰기
 
-## 4. 결과 파일 (`v3/results/` — 트랙별 폴더)
+## 4. 결과 파일 (`results/` — 트랙별 폴더)
 
 `team_common.save_csv` 가 **파일 이름의 첫 단어로 폴더를 정한다** (예: `sgd_confirm.csv` → `results/sgd/`, `final.csv` → `results/final/`).
 

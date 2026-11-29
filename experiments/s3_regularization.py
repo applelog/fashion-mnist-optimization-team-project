@@ -25,10 +25,10 @@
       판단은 검증(val) 정확도로만 한다. test 데이터는 쓰지 않는다.
 결과: ../results/<옵티마이저>/<옵티마이저>_reg_manual / _reg_random_r<N> / _reg_confirm .csv·png
       (csv 에 초깃값·배치 정규화·드롭아웃 열이 함께 기록되어 파일 이름만으로 구분하지 않아도 됨)
-실행: v3/experiments 폴더에서  python s3_regularization.py
+실행: experiments 폴더에서  python s3_regularization.py
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import time
 import numpy as np

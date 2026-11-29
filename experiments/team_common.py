@@ -10,7 +10,7 @@ s1_structure.py, s2_sgd.py, s2_momentum.py, s2_adagrad.py, s2_adam.py, s2_compar
   - test 데이터(t10k)는 여기서 읽지 않는다 → 성능평가는 final_save.py 에서 한 번만
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import csv
 import numpy as np

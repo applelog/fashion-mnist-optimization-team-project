@@ -14,10 +14,10 @@
 
 규칙: 이 파일의 '설정'만 고친다 (team_common.py, common/ 은 고치지 않음).
       판단은 검증(val) 정확도로만 한다. test 데이터는 쓰지 않는다.
-실행: v3/experiments 폴더에서  python s2_momentum.py
+실행: experiments 폴더에서  python s2_momentum.py
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import time
 import numpy as np

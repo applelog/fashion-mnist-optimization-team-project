@@ -9,10 +9,10 @@ val 정확도 평균 ± 표준편차로 순위를 매기고 판정한다.
   낮음    : 그보다 차이가 큼
 기준값(<옵티마이저>_baseline.csv = 교재 기본 학습률, 과제 4번 설정)도 함께 읽어 '튜닝으로 얼마나 올랐는지'를 보인다.
 confirm 결과가 아직 없는 트랙은 기준값으로 대신 비교하고 '기준값(튜닝 전)'이라고 표시한다.
-실행: v3/experiments 폴더에서  python s2_compare.py   → results/compare/compare_optimizers.csv·png
+실행: experiments 폴더에서  python s2_compare.py   → results/compare/compare_optimizers.csv·png
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import numpy as np
 import matplotlib.pyplot as plt

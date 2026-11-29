@@ -1,15 +1,15 @@
 # coding: utf-8
 """
 교수님 Competition_Code_NeuralNet.py 와 같은 방식으로 우리 pkl 을 확인한다 (파일명만 Team13).
-교수님 PC(Neural_net/common + Neural_net/Competition)와 같은 구조: v3/common + v3/Competition (여기서 실행)
+교수님 PC(Neural_net/common + Neural_net/Competition)와 같은 구조: 저장소 최상위의 common + Competition (여기서 실행)
 
-실행: v3/Competition 폴더에서
+실행: Competition 폴더에서
     python check_Team13.py                         ← network_Team13.pkl
     python check_Team13.py network_Team13_quick.pkl  ← 코드 확인용 pkl
 (test_data.pkl 은 게시판에서 받아 이 폴더에 둔다)
 """
 import os, sys
-sys.path.append(os.pardir)  # 부모 디렉터리(v3)의 common 을 쓰기 위해 (교수님 코드와 같음)
+sys.path.append(os.pardir)  # 부모 디렉터리(저장소 최상위)의 common 을 쓰기 위해 (교수님 코드와 같음)
 import pickle
 
 pkl_name = sys.argv[1] if len(sys.argv) > 1 else 'network_Team13.pkl'

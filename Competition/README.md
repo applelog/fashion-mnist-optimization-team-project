@@ -1,8 +1,8 @@
 # Competition 폴더 (13조)
 
 교수님 안내: **`Neural_net\Competition` 폴더에서 실행되도록 코드 작성.**
-교수님 코드는 `sys.path.append(os.pardir)` 로 **부모 폴더(`v3/`)의 `common`** 을 불러옵니다.
-그래서 이 저장소의 `v3/` 폴더가 교수님 PC의 `Neural_net/` 역할입니다 (`v3/common` + `v3/Competition`).
+교수님 코드는 `sys.path.append(os.pardir)` 로 **부모 폴더의 `common`** 을 불러옵니다.
+그래서 **이 저장소의 최상위 폴더가 교수님 PC의 `Neural_net/` 역할**입니다 (`common/` + `Competition/`).
 
 ## 들어갈 파일
 | 파일 | 누가 | git |
@@ -21,7 +21,7 @@
 
 ## 확인 방법
 ```bash
-cd v3/Competition
+cd Competition
 python check_Team13.py          # network_Team13.pkl → accuracy 출력
 ```
 

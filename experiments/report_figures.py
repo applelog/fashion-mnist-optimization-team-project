@@ -3,7 +3,7 @@
 [최종 보고서 그림] 저장된 결과 csv 만 읽어서 README(최종 보고서)에 넣을 그림을 그린다          담당: 팀장
   - 학습은 하지 않는다 (그림 9 만 최종 모델 pkl 로 test 예측을 한 번 한다: 아래 설명)
   - 결과: ../results/report/report_*.png  (+ ../results/final/final_confusion_test.csv)
-실행: v3/experiments 폴더에서  python report_figures.py
+실행: experiments 폴더에서  python report_figures.py
 
 그림 9 (최종 모델의 클래스별 정확도·혼동 행렬)
   최종 모델을 val 로 확정한 '뒤'에 성능평가로만 계산한다 (이 결과로 설정·모델을 바꾸지 않음).
@@ -11,7 +11,7 @@
   pkl 이 없으면(git 에는 pkl 을 안 올림) 저장된 csv 를 읽어서 그린다.
 """
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더 (common, data)
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더 (common, data)
 
 import csv, pickle
 import numpy as np

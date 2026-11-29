@@ -1,8 +1,8 @@
 # coding: utf-8
 # [과제 4번] 교재 ch06/optimizer_compare_mnist.py 를 Fashion-MNIST 용으로 수정
-# 실행: v3/ch06 폴더에서  python optimizer_compare_fashion_mnist.py
+# 실행: ch06 폴더에서  python optimizer_compare_fashion_mnist.py
 import sys, os
-sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # v3 폴더를 import 경로에 추가
+sys.path.append(os.path.join(os.path.dirname(__file__), '..'))  # 저장소 최상위 폴더(common, data)를 import 경로에 추가
 
 import numpy as np
 import matplotlib.pyplot as plt

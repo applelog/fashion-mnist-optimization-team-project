@@ -43,7 +43,7 @@ flowchart LR
     style C fill:#e0f0ff,stroke:#36c
 ```
 
-<sub>이 문서 읽는 법: 1~3장 배경 · 설계 → 4~7장 실험 과정 → 8~10장 성능 · 최종 모델 · 테스트 → 11~14장 논문 비교 · 배운 점 · PPT 구성안 · 소감. 모든 숫자는 `v3/results/` 의 csv 와 [개발일지.md](개발일지.md) 에 그대로 있고, 나쁜 결과도 지우지 않았다. 판단은 val 로만 했고 test 는 최종 후보 평가에만 썼다.</sub>
+<sub>이 문서 읽는 법: 1~3장 배경 · 설계 → 4~7장 실험 과정 → 8~10장 성능 · 최종 모델 · 테스트 → 11~14장 논문 비교 · 배운 점 · PPT 구성안 · 소감. 모든 숫자는 `results/` 의 csv 와 [개발일지.md](개발일지.md) 에 그대로 있고, 나쁜 결과도 지우지 않았다. 판단은 val 로만 했고 test 는 최종 후보 평가에만 썼다.</sub>
 
 ---
 
@@ -174,58 +174,57 @@ pie showData
 ### Competition 방식
 - 교수님이 준비한 **Fashion-MNIST 200장**으로 accuracy 순위 (test_data 는 정규화하지 않은 **0~255 원본**)
 - 제출: **`network_Team13.pkl`** (`MultiLayerNetExtend` 객체) → 15주 수업 전 이메일, 제목은 조 이름 (주소는 교수님 코드 주석 참고)
-- 공개된 `Competition_Code_NeuralNet.py` 로 채점 → `Neural_net/Competition` 에서 실행 = 우리 저장소 `v3/Competition` 에서 `python check_Team13.py` 로 같은 방식 확인 ([v3/Competition/README.md](v3/Competition/README.md))
+- 공개된 `Competition_Code_NeuralNet.py` 로 채점 → `Neural_net/Competition` 에서 실행 = 우리 저장소 `Competition` 에서 `python check_Team13.py` 로 같은 방식 확인 ([Competition/README.md](Competition/README.md))
 
 ---
 
 ## 2. 저장소 안내
 
-**`v3/` 폴더 하나가 교수님 PC 의 `Neural_net/` 폴더 역할**입니다 (`v3/common` + `v3/Competition`). clone 만 하면 데이터 다운로드나 폴더 세팅 없이 바로 실행됩니다.
+**저장소 최상위 폴더가 교수님 PC 의 `Neural_net/` 폴더 역할**입니다 (`common/` + `Competition/`). clone 만 하면 데이터 다운로드나 폴더 세팅 없이 바로 실행됩니다.
 
 ```text
-fashion-mnist-optimization-team-project/
-├── README.md               [보고서] 최종 보고서 (이 문서)
-├── 개발일지.md              [기록] 팀 전체 일지 + 실험 기록 표 (세 명 기록 모두)
-├── 협업가이드.md             [협업] Git · 브랜치 · 커밋 · PR 방법
-├── .github/                PR 템플릿, CODEOWNERS
-└── v3/                     교수님 PC 의 Neural_net 폴더와 같은 구조 (코드·데이터·결과 전부)
-    ├── data/               [데이터] Fashion-MNIST 원본 4개 (fashion/) + 로더 mnist_reader.py
-    ├── common/             [교재 코드] 수정 금지 (교수님 PC 도 원본 사용)
-    ├── ch06/               [과제 4번] 교재 6장 옵티마이저 비교 예제
-    ├── experiments/        [실험 코드]
-    │   ├── team_common.py          공통 조건 (데이터 분할 · 구조 · epoch · seed) — 팀장만 수정
-    │   ├── s1_structure.py         모델 결정: 층 수 · 뉴런 수
-    │   ├── s2_sgd.py · s2_momentum.py · s2_adagrad.py · s2_adam.py   옵티마이저 트랙 4개
-    │   ├── s2_compare.py           4개 옵티마이저 비교 · 판정
-    │   ├── s3_regularization.py    ② 초깃값 · ③ 배치 정규화 · ④ 드롭아웃
-    │   ├── final_save.py           최종 모델 학습 → test 1회 → network_Team13.pkl
-    │   ├── report_figures.py       이 보고서의 그림 9장
-    │   ├── momentum_report.md      유민 Momentum 트랙 요약
-    │   └── minseoHan/              한민서 실험 0~5단계 코드
-    ├── results/            [실험 결과] 트랙별 폴더 (csv · 그래프)
-    │   ├── sgd/ · momentum/ · adagrad/ · adam/    옵티마이저 트랙 (기준값 → 수동 → 무작위 → 확인)
-    │   ├── structure/ · batch/                    구조 · 배치 크기 실험
-    │   ├── minseoHan/                             한민서 0~5단계 결과
-    │   ├── compare/                               4개 옵티마이저 비교
-    │   ├── final/                                 최종 모델 · 테스트 후보 9개 · 혼동 행렬
-    │   └── report/                                보고서 그림
-    └── Competition/        [테스트·대회] 교수님 채점 방식으로 pkl 확인 (check_Team13.py)
-                            ※ 교수님 파일 · test_data · pkl 은 보안상 git 에 올리지 않음 (각자 넣음)
+fashion-mnist-optimization-team-project/      (= 교수님 PC 의 Neural_net 폴더와 같은 구조)
+├── README.md            [보고서] 최종 보고서 (이 문서)
+├── 개발일지.md           [기록] 팀 전체 일지 + 실험 기록 표 (세 명 기록 모두)
+├── 협업가이드.md          [협업] Git · 브랜치 · 커밋 · PR 방법
+├── data/                [데이터] Fashion-MNIST 원본 4개 (fashion/) + 로더 mnist_reader.py
+├── Competition/         [테스트·대회] 교수님 채점 방식으로 pkl 확인 (check_Team13.py)
+│                        ※ 교수님 파일 · test_data · pkl 은 보안상 git 에 올리지 않음 (각자 넣음)
+├── experiments/         [실험 코드]
+│   ├── team_common.py          공통 조건 (데이터 분할 · 구조 · epoch · seed) — 팀장만 수정
+│   ├── s1_structure.py         모델 결정: 층 수 · 뉴런 수
+│   ├── s2_sgd.py · s2_momentum.py · s2_adagrad.py · s2_adam.py   옵티마이저 트랙 4개
+│   ├── s2_compare.py           4개 옵티마이저 비교 · 판정
+│   ├── s3_regularization.py    ② 초깃값 · ③ 배치 정규화 · ④ 드롭아웃
+│   ├── final_save.py           최종 모델 학습 → test 1회 → network_Team13.pkl
+│   ├── report_figures.py       이 보고서의 그림 9장
+│   ├── momentum_report.md      유민 Momentum 트랙 요약
+│   └── minseoHan/              한민서 실험 0~5단계 코드
+├── results/             [실험 결과] 트랙별 폴더 (csv · 그래프)
+│   ├── sgd/ · momentum/ · adagrad/ · adam/    옵티마이저 트랙 (기준값 → 수동 → 무작위 → 확인)
+│   ├── structure/ · batch/                    구조 · 배치 크기 실험
+│   ├── minseoHan/                             한민서 0~5단계 결과
+│   ├── compare/                               4개 옵티마이저 비교
+│   ├── final/                                 최종 모델 · 테스트 후보 9개 · 혼동 행렬
+│   └── report/                                보고서 그림
+├── common/              [교재 코드] 수정 금지 (교수님 PC 도 원본 사용)
+├── ch06/                [과제 4번] 교재 6장 옵티마이저 비교 예제
+└── .github/             PR 템플릿, CODEOWNERS
 ```
 
 | 찾는 것 | 위치 |
 |---|---|
-| 최종 모델 설정 | [`v3/experiments/final_save.py`](v3/experiments/final_save.py) 맨 위 설정 블록 |
-| 최종 모델 결과 · 테스트 후보 9개 | [`v3/results/final/`](v3/results/final) |
-| 4개 옵티마이저 비교 표 · 그래프 | [`v3/results/compare/`](v3/results/compare) |
-| 각자 실험 원본 (csv · png) | `v3/results/<트랙>/` |
+| 최종 모델 설정 | [`experiments/final_save.py`](experiments/final_save.py) 맨 위 설정 블록 |
+| 최종 모델 결과 · 테스트 후보 9개 | [`results/final/`](results/final) |
+| 4개 옵티마이저 비교 표 · 그래프 | [`results/compare/`](results/compare) |
+| 각자 실험 원본 (csv · png) | `results/<트랙>/` |
 | 모든 실험 기록 표 · 일지 | [`개발일지.md`](개발일지.md) |
-| 실험 설계 · 트랙 담당자 할 일 | [`v3/experiments/README.md`](v3/experiments/README.md) |
-| 제출 파일 확인 방법 | [`v3/Competition/README.md`](v3/Competition/README.md) |
+| 실험 설계 · 트랙 담당자 할 일 | [`experiments/README.md`](experiments/README.md) |
+| 제출 파일 확인 방법 | [`Competition/README.md`](Competition/README.md) |
 
 > **11/29 폴더 정리 메모** — 삭제한 파일은 없습니다.
-> - 결과 파일 150개를 트랙별 폴더로 옮겼습니다. 예전 기록의 `v3/results/sgd_confirm.csv` 는 지금 `v3/results/sgd/sgd_confirm.csv` 입니다. 코드(`team_common.result_dir`)도 같은 규칙으로 저장하므로 다시 실행해도 같은 폴더로 갑니다.
-> - 한민서 실험은 예전 구조(`Neural_Net/`)에서 지금 구조로 옮겼습니다: 코드 `v3/experiments/minseoHan/`, 결과 `v3/results/minseoHan/`. 코드는 폴더 이름 줄만 바꿨습니다.
+> - 예전 `v3/` 폴더를 풀어 내용을 저장소 최상위로 올렸고, 결과 파일 150개는 트랙별 폴더로 나눴습니다. 예전 기록(개발일지 · PR · 팀원 요약)의 `v3/results/sgd_confirm.csv` 는 지금 `results/sgd/sgd_confirm.csv` 입니다. 코드(`team_common.result_dir`)도 같은 규칙으로 저장하므로 다시 실행해도 같은 폴더로 갑니다.
+> - 한민서 실험은 예전 구조(`Neural_Net/`)에서 지금 구조로 옮겼습니다: 코드 `experiments/minseoHan/`, 결과 `results/minseoHan/`. 코드는 경로 두 줄만 바꿨습니다.
 > - `*.pkl` (모델 · test_data) 과 교수님 Competition 코드(연락처 포함)는 Public 저장소라 올리지 않습니다 (`.gitignore`).
 
 ---
@@ -306,7 +305,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 | AdaGrad | 0.8867 ± 0.0003 | 0.9219 | 3.5%p | 19 (0.8896) |
 | Adam | **0.8885 ± 0.0009** | 0.9367 | **4.8%p** | **12 (0.8904) 후 제자리 → 과적합** |
 
-![기준값 4개의 학습 곡선](v3/results/report/report_3_overfit_baselines.png)
+![기준값 4개의 학습 곡선](results/report/report_3_overfit_baselines.png)
 
 - **SGD** 는 train − val 차이가 가장 작지만 정확도도 가장 낮다 → 과적합이 아니라 **덜 학습**된 것 (교재 기본 학습률 0.01 이 작음).
 - **Adam** 은 가장 빨리 배우고 가장 먼저 멈춘다 (12 epoch 이후 val 제자리, train 만 상승) → 뒤에서 규제(가중치 감소 · 드롭아웃)가 필요한 이유.
@@ -331,7 +330,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 | SGD / Adam | 0.8765 / 0.8821 | 0.8829 / 0.8817 | 0.8803 / 0.8868 | 0.8925 / 0.8848 | 0.8866 / 0.8915 |
 | **평균** | 0.8793 | 0.8823 | 0.8836 | 0.8886 | **0.8891** |
 
-![구조 결정](v3/results/report/report_4_structure.png)
+![구조 결정](results/report/report_4_structure.png)
 
 - **결정 과정**: 11/28 에 폭 비교 1위 `[512, 256, 128, 64]` 를 공통 구조로 정했다가, **11/29 에 옵티마이저 비교는 원래 `[100]×4` 로 되돌렸다.**
   - 새 구조 효과가 작았다: 같은 SGD lr 0.1 · 10 epoch 에서 0.8842 → 0.8866 (+0.24%p), Adam 은 확인 단계에서 +0.39%p ('비슷함' 범위).
@@ -363,15 +362,15 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 | BN 비교 | lr 0.01, BN on | 0.8827 ± 0.0024 (train 0.9532, 차이 7.05%p) | 탈락 |
 | BN 비교 | lr 0.0275, BN on | 0.8806 ± 0.0041 | 탈락 |
 
-![Momentum 수동 탐색 (유민)](v3/results/momentum/momentum_manual.png)
+![Momentum 수동 탐색 (유민)](results/momentum/momentum_manual.png)
 
 - **어려웠던 점** (유민 기록): "1·2라운드 최고 lr 이 달랐으나 최종 확인에서는 차이가 거의 없음".
 - **대응**: 평균이 비슷하면 **표준편차가 작은(재현성이 좋은) 쪽**을 골랐다. BN 은 공통 조건을 건드리지 않고 `s2_momentum.py` 에만 토글을 추가해 **한 번에 하나만** 바꿔 비교했다.
-- **결과**: 교재 기본값(lr 0.01, wd 0)이 최선이었다 → 강우가 돌린 공통 기준값과 소수 넷째 자리까지 같아 재현성도 확인됐다. 요약: [`momentum_report.md`](v3/experiments/momentum_report.md)
+- **결과**: 교재 기본값(lr 0.01, wd 0)이 최선이었다 → 강우가 돌린 공통 기준값과 소수 넷째 자리까지 같아 재현성도 확인됐다. 요약: [`momentum_report.md`](experiments/momentum_report.md)
 
 ### 5-4. 한민서 — AdaGrad 트랙 (자체 0~5단계)
 
-공통 코드(`v3/`)가 나오기 전(11/26)에 시작해 **자체 조건**으로 0~5단계 전체를 진행했다: train/val 분할 seed **42** (공통은 0), 단계별 seed 1개, 배치 128, test 는 5단계에서 1회. 코드: [`v3/experiments/minseoHan/`](v3/experiments/minseoHan), 결과: [`v3/results/minseoHan/`](v3/results/minseoHan)
+공통 실험 코드가 나오기 전(11/26)에 시작해 **자체 조건**으로 0~5단계 전체를 진행했다: train/val 분할 seed **42** (공통은 0), 단계별 seed 1개, 배치 128, test 는 5단계에서 1회. 코드: [`experiments/minseoHan/`](experiments/minseoHan), 결과: [`results/minseoHan/`](results/minseoHan)
 
 | 단계 | 비교 | 결과 (val) | 결정 |
 |---|---|---|---|
@@ -388,11 +387,11 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 | 옵티마이저 비교 (2A) | 최종 모델 학습 곡선 (5단계) |
 |---|---|
-| ![한민서 2A](v3/results/minseoHan/minseoHan_02a_optimizers.png) | ![한민서 5단계](v3/results/minseoHan/minseoHan_05_final_model.png) |
+| ![한민서 2A](results/minseoHan/minseoHan_02a_optimizers.png) | ![한민서 5단계](results/minseoHan/minseoHan_05_final_model.png) |
 
 - **어려웠던 점** (한민서 기록): 모델을 저장하면 계층 안에 남은 마지막 입력(`Affine.x`, `BatchNorm.xc` 등)까지 저장돼 **pkl 이 105MB 를 넘었다**.
 - **대응**: 저장 직전에 캐시만 비우는 `strip_inference_caches()` 를 적용해 4.11MB 로 줄였다.
-- **팀 차원의 어려움**: 공통 코드 이전 구조(`Neural_Net/`)와 다른 분할 seed 로 진행돼 공통 조건 표와 **직접 비교할 수 없었다**. → AdaGrad 의 공통 조건 비교에는 강우가 같은 조건으로 돌린 **공통 기준값**(0.8867 ± 0.0003)을 쓰고, 한민서 결과는 '자체 조건 트랙'으로 따로 보고한다. 11/29 합치기 때 코드 위치만 `v3/` 구조로 옮기고 경로 한 줄만 바꿔 그대로 실행되게 했다.
+- **팀 차원의 어려움**: 공통 코드 이전 구조(`Neural_Net/`)와 다른 분할 seed 로 진행돼 공통 조건 표와 **직접 비교할 수 없었다**. → AdaGrad 의 공통 조건 비교에는 강우가 같은 조건으로 돌린 **공통 기준값**(0.8867 ± 0.0003)을 쓰고, 한민서 결과는 '자체 조건 트랙'으로 따로 보고한다. 11/29 합치기 때 코드 위치만 지금 구조로 옮기고 경로 두 줄만 바꿔 그대로 실행되게 했다.
 - 눈여겨볼 점: 0단계의 **Sigmoid + 작은 초깃값은 아예 학습되지 않았다** (val 0.0966 ≈ 찍기 10%) → 교재 6.2 의 "기울기 소실"을 직접 보여 주는 결과다.
 
 ### 5-5. 강우 — Adam 트랙 (`s2_adam.py`)
@@ -412,7 +411,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 점 하나가 무작위 탐색 1회다 (파랑 = 1라운드, 주황 = 2라운드). 1라운드에서 넓게 보고, 좋은 구간으로 좁혀 2라운드를 했다. 점선은 확인 단계를 거쳐 **채택한 학습률**이다.
 
-![탐색 과정](v3/results/report/report_2_search.png)
+![탐색 과정](results/report/report_2_search.png)
 
 ### 5-7. 어려웠던 점과 대응 모아 보기
 
@@ -433,9 +432,9 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 ## 6. 4개 옵티마이저 비교
 
-![옵티마이저 4개 공정 비교](v3/results/report/report_1_optimizers.png)
+![옵티마이저 4개 공정 비교](results/report/report_1_optimizers.png)
 
-`python s2_compare.py` 결과 ([`results/compare/compare_optimizers.csv`](v3/results/compare/compare_optimizers.csv)):
+`python s2_compare.py` 결과 ([`results/compare/compare_optimizers.csv`](results/compare/compare_optimizers.csv)):
 
 | 순위 | 옵티마이저 (담당) | 단계 | val (seed 3개) | 기준값 대비 | train | train − val | 학습률 | 가중치 감소 | 판정 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -460,7 +459,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 ### 7-1. Adam 끌어올리기 경로
 
-![Adam 끌어올리기 경로](v3/results/report/report_5_adam_path.png)
+![Adam 끌어올리기 경로](results/report/report_5_adam_path.png)
 
 | 단계 | 바꾼 것 | val (seed 3개) | 판단 |
 |---|---|---|---|
@@ -492,7 +491,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 `s3_regularization.py` (교재 `MultiLayerNetExtend` 옵션만 사용), `[1024, 512, 256]`, Adam, seed 0, 20 epoch.
 
-![초깃값 · BN · 드롭아웃](v3/results/report/report_6_regularization.png)
+![초깃값 · BN · 드롭아웃](results/report/report_6_regularization.png)
 
 | 조건 | val | train | train − val |
 |---|---|---|---|
@@ -510,7 +509,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 
 ### 7-4. 드롭아웃의 과적합 억제 — 30 epoch, seed 3개
 
-![드롭아웃 학습 곡선](v3/results/report/report_7_dropout_curves.png)
+![드롭아웃 학습 곡선](results/report/report_7_dropout_curves.png)
 
 | `[1024, 512, 256]`, 30 epoch | val (seed 3개) | train | train − val |
 |---|---|---|---|
@@ -573,7 +572,7 @@ seed 는 무작위 값을 만드는 출발점이다. 같은 seed 면 ① 가중�
 ## 9. 최종 모델
 
 ```python
-# v3/experiments/final_save.py 맨 위 설정 (설정값만 바꿈)
+# experiments/final_save.py 맨 위 설정 (설정값만 바꿈)
 HIDDEN = [1024, 512, 256]           # 은닉 3개 → 4층 (6층 이하)
 ACTIVATION = 'relu'
 WEIGHT_INIT = 'he'                  # ② 가중치 초깃값
@@ -607,9 +606,9 @@ USE_VAL_FOR_TRAIN = False           # train 48,000장만으로 학습
 
 ### 9-2. 최종 모델 학습 곡선 (seed 0)
 
-![최종 모델 학습 곡선](v3/results/final/final.png)
+![최종 모델 학습 곡선](results/final/final.png)
 
-train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/results/final/final.csv))
+train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](results/final/final.csv))
 
 ### 9-3. 제출 파일 만들기와 확인
 
@@ -622,7 +621,7 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 
 | 확인 항목 | 결과 |
 |---|---|
-| 파일 · 객체 | `v3/Competition/network_Team13.pkl` · `MultiLayerNetExtend` (교재 `common` 그대로) |
+| 파일 · 객체 | `Competition/network_Team13.pkl` · `MultiLayerNetExtend` (교재 `common` 그대로) |
 | 층 수 | 은닉 3개 + 출력 = **4층** (6층 이하 ✅) |
 | 크기 | **23.7 MB** = 가중치 11.7 MB + 마지막 학습 단계의 기울기(dW) 11.7 MB |
 | 입력 | 0~255 원본 그대로 (교수님 test_data 형식) |
@@ -650,9 +649,9 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 | **B6 (최종)** | B5 + 드롭아웃 0.3 | 27 | 0.9440 | 0.9014 | **0.8935** | 0.7 |
 | (참고) 한민서 최종 | AdaGrad `[512,256]` + BN + 드롭아웃 (자체 조건, 본인 측정) | 26 | 0.9682 | 0.9025 (분할 42) | 0.8962 | — |
 
-원본: [`results/final/final_candidates.csv`](v3/results/final/final_candidates.csv)
+원본: [`results/final/final_candidates.csv`](results/final/final_candidates.csv)
 
-![val 과 test](v3/results/report/report_8_val_vs_test.png)
+![val 과 test](results/report/report_8_val_vs_test.png)
 
 - **val 이 높은 후보가 test 도 높았다** (순위 상관 0.97). → val 로 고르는 방법이 test 에서도 통했다는 근거.
 - 교수님 10장 파일은 1장이 10%p 라 운의 영향이 크다 (C3 가 1.0 이지만 10,000장에서는 0.8898).
@@ -660,7 +659,7 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 
 ### 10-2. 최종 모델은 무엇을 헷갈리나 (test 10,000장)
 
-![클래스별 정확도와 혼동 행렬](v3/results/report/report_9_final_classes.png)
+![클래스별 정확도와 혼동 행렬](results/report/report_9_final_classes.png)
 
 | 잘 맞힘 (95% 이상) | 약점 |
 |---|---|
@@ -767,7 +766,7 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 > 각자 직접 써 주세요. 아래 "맡은 일"은 기록(개발일지 · 커밋)에 있는 사실만 적어 두었습니다.
 
 ### 강우 (팀장 · SGD · Adam · 구조 · 최종 모델)
-- 맡은 일: 저장소 · 협업 규칙 · 공통 실험 코드(v3) 작성, 공통 기준값 4개, 구조 결정, SGD · Adam 트랙, 구조 개선 · ②③④ 비교, 최종 모델 · pkl, 팀 결과 합치기와 보고서
+- 맡은 일: 저장소 · 협업 규칙 · 공통 실험 코드 작성, 공통 기준값 4개, 구조 결정, SGD · Adam 트랙, 구조 개선 · ②③④ 비교, 최종 모델 · pkl, 팀 결과 합치기와 보고서
 - 가장 기억에 남는 실험:
 - 어려웠던 점:
 - 배운 점:
@@ -791,7 +790,7 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 
 ## 부록
 
-### A. 결과 파일 사전 (`v3/results/`)
+### A. 결과 파일 사전 (`results/`)
 
 `team_common.save_csv` 가 **파일 이름의 첫 단어로 폴더를 정한다** (예: `sgd_confirm.csv` → `results/sgd/`).
 
@@ -806,7 +805,7 @@ train 0.9440 · val 0.9014 · test 0.8935 ([`results/final/final.csv`](v3/result
 | `final/` | `final.csv/png` (최종 모델), `final_candidates.csv` (테스트 후보 9개), `final_confusion_test.csv` (혼동 행렬) | `final_save.py` · `report_figures.py` |
 | `report/` | 이 보고서의 그림 9장 | `report_figures.py` |
 
-csv 열 (v3 공통): `optimizer, step, round, lr, weight_decay, optimizer_param, hidden, seed, epochs, train_acc, val_acc, gap, sec, val_curve, train_curve`
+csv 열 (공통 코드): `optimizer, step, round, lr, weight_decay, optimizer_param, hidden, seed, epochs, train_acc, val_acc, gap, sec, val_curve, train_curve`
 (`gap` = train − val, `val_curve` · `train_curve` = epoch 별 정확도. `quick_*` 파일은 코드 확인용이라 git 에 올라가지 않음)
 
 넓은 구조 결과(`*_wide_*`)는 `team_common.py` 의 `HIDDEN` 등을 바꾼 복사본 폴더에서 실행한 뒤 이름을 바꿔 보관했다. 각 실행의 설정은 csv 의 `hidden` · `lr` · `weight_decay` 열과 [개발일지.md](개발일지.md) 표에 있다.
@@ -814,14 +813,14 @@ csv 열 (v3 공통): `optimizer, step, round, lr, weight_decay, optimizer_param,
 ### B. 실행 · 재현 방법
 
 ```bash
-cd v3/experiments
+cd experiments
 python s2_compare.py          # 4개 옵티마이저 비교 → results/compare/
 python report_figures.py      # 보고서 그림 9장 → results/report/
 python final_save.py          # 최종 모델 학습 → test 1회 → ../Competition/network_Team13.pkl
 ```
 
 ```bash
-cd v3/Competition
+cd Competition
 python check_Team13.py        # 교수님 코드와 같은 방식으로 pkl 확인 (test_data.pkl 필요)
 ```
 
@@ -860,9 +859,9 @@ python check_Team13.py        # 교수님 코드와 같은 방식으로 pkl 확�
 | 11/17 | 안내문 확인, 역할 분배, 개발일지 생성 |
 | 11/23~24 | 저장소 · 협업가이드 · 데이터 · 교재 공통 코드 |
 | 11/26~27 | 한민서 0~5단계 실험 (AdaGrad 최종 모델 val 0.9025 · test 0.8962) |
-| 11/28 | v3 공통 실험 코드(옵티마이저 4트랙), 공통 기준값 4개, 구조 결정, 유민 Momentum 트랙 완료 |
+| 11/28 | 공통 실험 코드(옵티마이저 4트랙), 공통 기준값 4개, 구조 결정, 유민 Momentum 트랙 완료 |
 | 11/28~29 | 강우 SGD · Adam 트랙, 구조 개선, ②③④ 비교 (밤새 백그라운드 실험) |
-| 11/29 | 최종 모델 확정 (B + 드롭아웃 0.3), 테스트 평가, 팀 결과 합치기 · 폴더 정리 · 최종 보고서 |
+| 11/29 | 최종 모델 확정 (B + 드롭아웃 0.3), 테스트 평가, 팀 결과 합치기 · 폴더 정리 (`v3/` 를 풀어 최상위로) · 최종 보고서 |
 | 12/1 | 모의 Competition (pkl 준비 완료) |
 | 12/8 수업 전 | **`network_Team13.pkl` 이메일 제출** (제목: 13조) → 최종 발표 · Competition |
 
