@@ -12,7 +12,91 @@
 2. **구조와 드롭아웃이 성능을 가장 많이 올렸다.** Adam 0.8904 → 0.9006 (+1.0%p). 드롭아웃 0.3 은 과적합(train − val)을 7.3%p → 4.7%p 로 줄였다.
 3. **배치 정규화는 '켜기만' 하면 역효과였다.** 같은 학습률에서 켜면 세 명 실험 모두 train 만 오르고 val 은 그대로이거나 낮아졌다. 다만 BN 을 켠 채 학습률까지 함께 찾은 한민서 설정은 최종 모델과 비슷했다 (아래 표) → BN 은 학습률과 함께 맞춰야 한다.
 
-**모델 한눈에** — 단계별로 끌어올린 과정
+### 모델별 최적 설정값
+
+각 옵티마이저(모델)에서 찾은 가장 좋은 설정이다. val 은 모두 같은 데이터 분할(seed 0)에서 학습 seed 3개로 확인한 값이다.
+
+| | SGD (강우) | Momentum (유민) | AdaGrad (한민서) | **Adam (강우) · 최종** |
+|---|---|---|---|---|
+| 은닉층 | `[512, 256, 128, 64]` | `[100, 100, 100, 100]` | `[512, 256]` | `[1024, 512, 256]` |
+| 학습률 | 0.177 | 0.01 (momentum 0.9) | 0.014164 | 0.000391 (β1 0.9 · β2 0.999) |
+| 가중치 감소 | 9.14e-05 | 0 | 4.672e-05 | 3.21e-05 |
+| 배치 정규화 | 끔 | 끔 | **켬** | 끔 |
+| 드롭아웃 | 없음 | 없음 | 0.2674 | 0.3 |
+| 초깃값 · 활성화 · 배치 | He · ReLU · 128 | He · ReLU · 128 | He · ReLU · 128 | He · ReLU · 128 |
+| epoch | 20 | 20 | 26 (확인 30) | 27 (확인 30) |
+| **val (seed 3개)** | 0.8925 ± 0.0050 | 0.8854 ± 0.0030 | 0.9012 ± 0.0046 | **0.9006 ± 0.0008** |
+| test (t10k) | 0.8779 | 0.8770 | 0.8962 (한민서 측정, 분할 seed 42) | **0.8935** |
+| 같은 조건 `[100]×4` 의 최적 (lr · wd → val) | 0.115 · 3.49e-07 → 0.8849 | 0.01 · 0 → 0.8854 | 튜닝 없음 (기준값 0.01 → 0.8867) | 0.000783 · 1.02e-06 → 0.8904 |
+
+- 위쪽은 각 모델의 **최고 기록**이다 (구조가 서로 다름). 맨 아래 줄은 같은 구조 `[100]×4` 에서 옵티마이저만 바꿔 비교한 최적값이다.
+- AdaGrad 와 Adam 이 0.90 으로 같은 수준이고, 그중 흔들림과 과적합이 가장 작은 **Adam 을 최종 모델**로 골랐다.
+
+```python
+# SGD (강우) — 넓은 구조에서 찾은 최고 → val 0.8925 ± 0.0050 · test 0.8779
+sgd_cfg = {
+    "hidden_size_list": [512, 256, 128, 64],
+    "activation": "relu",
+    "weight_init_std": "he",
+    "use_batchnorm": False,
+    "use_dropout": False,
+    "weight_decay_lambda": 9.14e-05,
+    "optimizer": "sgd",
+    "optimizer_param": {"lr": 0.177},
+    "mini_batch_size": 128,
+    "epochs": 20,
+    "seed": [0, 1, 2],
+}
+
+# Momentum (유민) → val 0.8854 ± 0.0030 · test 0.8770
+momentum_cfg = {
+    "hidden_size_list": [100, 100, 100, 100],
+    "activation": "relu",
+    "weight_init_std": "he",
+    "use_batchnorm": False,
+    "use_dropout": False,
+    "weight_decay_lambda": 0,
+    "optimizer": "momentum",
+    "optimizer_param": {"lr": 0.01, "momentum": 0.9},
+    "mini_batch_size": 128,
+    "epochs": 20,
+    "seed": [0, 1, 2],
+}
+
+# AdaGrad (한민서) → 우리 분할에서 val 0.9012 ± 0.0046 (30 epoch) · 한민서 측정 test 0.8962
+adagrad_cfg = {
+    "hidden_size_list": [512, 256],
+    "activation": "relu",
+    "weight_init_std": "he",
+    "use_batchnorm": True,
+    "use_dropout": True,
+    "dropout_ratio": 0.2674,
+    "weight_decay_lambda": 4.672e-05,
+    "optimizer": "adagrad",
+    "optimizer_param": {"lr": 0.014164},
+    "mini_batch_size": 128,
+    "epochs": 26,
+    "seed": 42,          # 한민서 원래 실험 (우리 조건 재확인은 분할 seed 0 · 학습 seed 0·1·2)
+}
+
+# Adam (강우) = 최종 제출 모델 → val 0.9006 ± 0.0008 · test 0.8935
+adam_cfg = {
+    "hidden_size_list": [1024, 512, 256],
+    "activation": "relu",
+    "weight_init_std": "he",
+    "use_batchnorm": False,
+    "use_dropout": True,
+    "dropout_ratio": 0.3,
+    "weight_decay_lambda": 3.21e-05,
+    "optimizer": "adam",
+    "optimizer_param": {"lr": 0.000391, "beta1": 0.9, "beta2": 0.999},
+    "mini_batch_size": 128,
+    "epochs": 27,
+    "seed": 0,           # 제출 pkl 은 seed 0 하나 (확인은 seed 0·1·2 × 30 epoch)
+}
+```
+
+### 모델 한눈에 — 단계별로 끌어올린 과정
 
 | 단계 | 모델 | val (seed 3개) | test |
 |---|---|---|---|
@@ -31,107 +115,7 @@
 - B 와 B + 드롭아웃은 val 이 같아서, **흔들림(± 0.0008)과 과적합이 작은 쪽을 최종으로** 골랐다. test 는 기록만 하고 선택에 쓰지 않았다.
 - 한민서 설정을 우리와 같은 분할(seed 0)·학습 seed 0·1·2 로 다시 돌리면 **0.9012 ± 0.0046** 으로 최종 모델과 '비슷함'이다. 평균은 0.06%p 높지만 흔들림이 약 6배, 과적합(train − val)이 6.7%p 대 4.7%p 라서, 같은 판정 규칙(비슷하면 흔들림 · 과적합이 작은 쪽)으로는 최종 모델을 바꿀 이유가 없다.
 
-**최종 제출 모델 하이퍼파라미터** (`experiments/final_save.py`) → `network_Team13.pkl` (23.7 MB, 교수님 채점 코드로 에러 없이 실행 확인)
-
-```python
-best_cfg = {
-    "hidden_size_list": [1024, 512, 256],    # 은닉 3개 → 4층
-    "activation": "relu",
-    "weight_init_std": "he",
-    "use_batchnorm": False,
-    "use_dropout": True,
-    "dropout_ratio": 0.3,
-    "weight_decay_lambda": 3.21e-05,
-    "optimizer": "adam",
-    "optimizer_param": {"lr": 0.000391, "beta1": 0.9, "beta2": 0.999},
-    "mini_batch_size": 128,
-    "epochs": 27,
-    "seed": 0,                               # 학습 seed (train/val 분할 seed 도 0)
-}
-# train 48,000장으로 학습 → val 0.9014 · test 0.8935
-# 같은 설정 seed 0·1·2 × 30 epoch 확인 → val 0.9006 ± 0.0008
-```
-
-<details>
-<summary><b>트랙별 최고 설정 4개 (같은 형식으로 보기)</b></summary>
-
-① 공정 비교 조건: 은닉 `[100]×4` · 배치 128 · 20 epoch · train/val 분할 seed 0 · 학습 seed 0·1·2
-
-```python
-# SGD (강우) → val 0.8849 ± 0.0043
-sgd_cfg = {
-    "hidden_size_list": [100, 100, 100, 100],
-    "activation": "relu",
-    "weight_init_std": "he",
-    "use_batchnorm": False,
-    "use_dropout": False,
-    "weight_decay_lambda": 3.49e-07,
-    "optimizer": "sgd",
-    "optimizer_param": {"lr": 0.115},
-    "mini_batch_size": 128,
-    "epochs": 20,
-    "seed": [0, 1, 2],
-}
-
-# Momentum (유민) → val 0.8854 ± 0.0030
-momentum_cfg = {
-    "hidden_size_list": [100, 100, 100, 100],
-    "activation": "relu",
-    "weight_init_std": "he",
-    "use_batchnorm": False,
-    "use_dropout": False,
-    "weight_decay_lambda": 0,
-    "optimizer": "momentum",
-    "optimizer_param": {"lr": 0.01, "momentum": 0.9},
-    "mini_batch_size": 128,
-    "epochs": 20,
-    "seed": [0, 1, 2],
-}
-
-# Adam (강우) → val 0.8904 ± 0.0035
-adam_cfg = {
-    "hidden_size_list": [100, 100, 100, 100],
-    "activation": "relu",
-    "weight_init_std": "he",
-    "use_batchnorm": False,
-    "use_dropout": False,
-    "weight_decay_lambda": 1.02e-06,
-    "optimizer": "adam",
-    "optimizer_param": {"lr": 0.000783, "beta1": 0.9, "beta2": 0.999},
-    "mini_batch_size": 128,
-    "epochs": 20,
-    "seed": [0, 1, 2],
-}
-```
-
-AdaGrad 는 공통 조건으로 튜닝한 결과가 없어서, 한민서 자체 실험(5단계)의 최종 설정을 적는다.
-
-```python
-# AdaGrad (한민서, 자체 조건: train/val 분할 seed 42) → val 0.9025 · test 0.8962
-adagrad_cfg = {
-    "hidden_size_list": [512, 256],
-    "activation": "relu",
-    "weight_init_std": "he",
-    "use_batchnorm": True,
-    "use_dropout": True,
-    "dropout_ratio": 0.2674,
-    "weight_decay_lambda": 4.672e-05,
-    "optimizer": "adagrad",
-    "optimizer_param": {"lr": 0.014164},
-    "mini_batch_size": 128,
-    "epochs": 26,
-    "seed": 42,
-}
-```
-같은 설정을 **우리 조건으로 다시 돌린 결과** (11/29, 강우): train/val 분할 seed 0 · 학습 seed 0·1·2 · 30 epoch (`results/adagrad/adagrad_minseocfg_split0_seed*.csv`)
-
-| | val | train |
-|---|---|---|
-| 30 epoch (seed 3개) | **0.9012 ± 0.0046** (0.9026 · 0.9049 · 0.8960) | 0.9686 |
-| 26 epoch (원래 고른 epoch) | 0.8998 | 0.9620 |
-| 평균 곡선 최고 | 28 epoch 0.9040 | |
-
-</details>
+**최종 제출 모델** — 위 `adam_cfg` 를 train 48,000장으로 학습 → `network_Team13.pkl` (23.7 MB, val 0.9014 · test 0.8935, 교수님 채점 코드로 에러 없이 실행 확인)
 
 ```mermaid
 flowchart LR
