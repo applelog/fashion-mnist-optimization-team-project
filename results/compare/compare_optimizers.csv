@@ -1,0 +1,5 @@
+﻿rank,optimizer,stage,verdict,val_mean,val_std,baseline_val_mean,baseline_val_std,gain,train_mean,gap_mean,sec_mean,lr,weight_decay,optimizer_param,hidden,seeds,epochs,file
+1,adam,튜닝 후,★ 최고,0.8904,0.0035,0.8885,0.0009,0.0019,0.9363,0.0459,121.6,0.000783,1.02e-06,"{'beta1': 0.9, 'beta2': 0.999}","[100, 100, 100, 100]",3,20,adam_confirm.csv
+2,adagrad,튜닝 후,비슷함,0.8881,0.0028,0.8867,0.0003,0.0014,0.9196,0.0315,38.2,0.0101,1.03e-06,{},"[100, 100, 100, 100]",3,20,adagrad_confirm.csv
+3,momentum,튜닝 후,비슷함,0.8854,0.003,0.8854,0.003,0.0,0.9238,0.0384,58.7,0.01,0.0,{'momentum': 0.9},"[100, 100, 100, 100]",3,20,momentum_confirm_lr0.01.csv
+4,sgd,튜닝 후,비슷함,0.8849,0.0043,0.8679,0.0029,0.017,0.9173,0.0325,178.5,0.115,3.49e-07,{},"[100, 100, 100, 100]",3,20,sgd_confirm.csv
