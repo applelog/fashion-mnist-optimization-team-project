@@ -14,3 +14,6 @@ v3/Competition/Competition_Code_NeuralNet.py
 v3/Competition/fashion_mnist_test_sample_selection.py
 # QUICK 모드(코드 확인용) 결과
 v3/results/quick_*
+!Neural_Net/data/fashion/*.gz
+# 실험 중 생성되는 pkl은 저장소에 올리지 않음 (최종 모델은 Neural_Net/Competition/에만)
+Neural_Net/experiments/**/*.pkl
