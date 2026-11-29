@@ -22,9 +22,10 @@ import team_common as S
 
 
 # ===== 설정 (팀장) =====
-STEP = 'depth'                      # 'depth' → 'width'
+STEP = 'width'                      # 'depth' → 'width'  (depth 결과: 은닉층 4개 = 5층 평균 0.8844 최고)
 
-OPTIMIZERS = {'sgd': 0.01, 'momentum': 0.01, 'adagrad': 0.01, 'adam': 0.001}   # 교재 기본 학습률 (과제 4번과 같음)
+OPTIMIZERS = {'sgd': 0.1, 'adam': 0.001}   # 팀장 트랙 2개 + 각자 수동 탐색(sgd_manual, adam_manual)에서 가장 좋았던 학습률
+                                            # (교재 기본값 sgd 0.01 은 수동 탐색에서 0.1 보다 2.5%p 낮았음)
 
 DEPTH_CANDIDATES = [[100] * n for n in range(1, 6)]          # 은닉층 1~5개 = 2~6층
 

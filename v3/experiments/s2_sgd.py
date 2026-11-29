@@ -31,20 +31,20 @@ import team_common as S
 OPTIMIZER = 'sgd'                   # 이 파일의 옵티마이저 (바꾸지 않음)
 OPTIMIZER_PARAM = {}                # 학습률 외 고유 값 (SGD 는 없음)
 
-STEP = 'manual'                     # 'manual' → 'random' → 'confirm' 순서로 바꿔 가며 실행
+STEP = 'confirm'                    # 'manual' → 'random' → 'confirm' 순서로 바꿔 가며 실행
 
 # 1) 수동 탐색: 학습률 후보 (교재 기본값 0.01 주변)
 MANUAL_LR = [0.1, 0.03, 0.01, 0.003, 0.001]
 
 # 2) 무작위 탐색: lr = 10 ** uniform(LR_RANGE), weight decay = 10 ** uniform(WD_RANGE)  (교재 6.5.3)
-ROUND = 1                           # 범위를 좁혀 다시 할 때 2 (이전 라운드 결과 파일은 남는다)
-LR_RANGE = (-3, 0)                  # 10^-3 ~ 10^0  ← 1) 결과를 보고 고친다
-WD_RANGE = (-8, -4)                 # 10^-8 ~ 10^-4 (교재 범위)
+ROUND = 2                           # [100]x4 2라운드 (새 구조 결과는 *_wide_* 파일로 따로 보관)
+LR_RANGE = (-1.16, -0.72)           # 10^-1.16 ~ 10^-0.72 (0.069 ~ 0.19): [100]x4 1라운드 상위 5개 범위 (유민 Momentum 과 같은 규칙)
+WD_RANGE = (-7.83, -5.19)           # 10^-7.83 ~ 10^-5.19: [100]x4 1라운드 상위 5개 범위
 SAMPLE_SEED = 100                   # 무작위로 뽑는 값의 seed (같은 seed = 같은 후보 → 재현 가능)
 
 # 3) 확인: 2) 에서 찾은 최고값
-BEST_LR = 0.01
-BEST_WD = 0
+BEST_LR = 0.115           # [100]x4 2라운드 1등 (val 0.8736)
+BEST_WD = 3.49e-07
 
 QUICK = False                       # True: 데이터 1,000장·1 epoch 로 코드만 확인 (결과는 quick_ 파일)
 # =========================================
