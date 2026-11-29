@@ -27,18 +27,18 @@ import team_common as S
 # ===== 설정: 실험으로 정한 최선의 값 (팀장) =====
 TEAM_NO = 13
 
-HIDDEN = S.HIDDEN                   # 구조 (s1_structure.py 결과)
+HIDDEN = [1024, 512, 256]                   # 구조 (s1_structure.py 결과)
 ACTIVATION = 'relu'
 WEIGHT_INIT = 'he'                  # ② 가중치 초깃값
-OPTIMIZER = 'sgd'                   # ① 옵티마이저 비교(s2_compare.py) 결과
-LR = 0.01
-OPTIMIZER_PARAM = {}                # 예: Momentum {'momentum': 0.9}, Adam {'beta1': 0.9, 'beta2': 0.999}
-WEIGHT_DECAY = 0                    # ④ 가중치 감소
+OPTIMIZER = 'adam'                   # ① 옵티마이저 비교(s2_compare.py) 결과
+LR = 0.000391
+OPTIMIZER_PARAM = {'beta1': 0.9, 'beta2': 0.999}                # 예: Momentum {'momentum': 0.9}, Adam {'beta1': 0.9, 'beta2': 0.999}
+WEIGHT_DECAY = 3.21e-05                    # ④ 가중치 감소
 USE_BATCHNORM = False               # ③ 배치 정규화
-USE_DROPOUT = False                 # ④ 드롭아웃
-DROPOUT_RATIO = 0.2
+USE_DROPOUT = True                 # ④ 드롭아웃
+DROPOUT_RATIO = 0.3
 BATCH_SIZE = S.BATCH_SIZE
-EPOCHS = 20                         # confirm 곡선에서 val 이 가장 높았던 epoch 근처 (교재 Trainer 는 마지막 epoch 가중치를 남김)
+EPOCHS = 27                         # confirm 곡선에서 val 이 가장 높았던 epoch 근처 (교재 Trainer 는 마지막 epoch 가중치를 남김)
 SEED = 0
 USE_VAL_FOR_TRAIN = False           # True: 설정 확정 후 train+val 60,000장 전부로 학습 (이때 val 점수는 볼 수 없음)
 

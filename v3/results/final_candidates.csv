@@ -1,0 +1,10 @@
+﻿candidate,desc,team_no,hidden,activation,weight_init,optimizer,lr,optimizer_param,weight_decay,use_batchnorm,use_dropout,dropout_ratio,batch_size,epochs,seed,use_val_for_train,train_acc,val_acc,test_acc,pkl,pkl_mb,prof_test_data_acc
+B1,"기준값 SGD [100]x4, lr 0.01 (과제 4번 설정)",13,"[100, 100, 100, 100]",relu,he,sgd,0.01,{},0,False,False,0.2,128,20,0,False,0.8837,0.8702,0.86,network_Team13.pkl,1.77,0.8
+B2,"기준값 Momentum [100]x4, lr 0.01 (= 유민 채택 설정)",13,"[100, 100, 100, 100]",relu,he,momentum,0.01,{'momentum': 0.9},0,False,False,0.2,128,20,0,False,0.9189,0.8819,0.877,network_Team13.pkl,1.77,0.8
+B3,"기준값 AdaGrad [100]x4, lr 0.01",13,"[100, 100, 100, 100]",relu,he,adagrad,0.01,{},0,False,False,0.2,128,19,0,False,0.9177,0.8885,0.8778,network_Team13.pkl,1.77,0.7
+B4,"기준값 Adam [100]x4, lr 0.001",13,"[100, 100, 100, 100]",relu,he,adam,0.001,"{'beta1': 0.9, 'beta2': 0.999}",0,False,False,0.2,128,12,0,False,0.9253,0.8927,0.8856,network_Team13.pkl,1.77,0.8
+B5,"Adam [1024, 512, 256], 드롭아웃 없음, 20 epoch",13,"[1024, 512, 256]",relu,he,adam,0.000391,"{'beta1': 0.9, 'beta2': 0.999}",3.21e-05,False,False,0.3,128,20,0,False,0.9635,0.9026,0.8959,network_Team13.pkl,23.43,0.9
+B6,"Adam [1024, 512, 256], 드롭아웃 0.3, 27 epoch (최종 선택)",13,"[1024, 512, 256]",relu,he,adam,0.000391,"{'beta1': 0.9, 'beta2': 0.999}",3.21e-05,False,True,0.3,128,27,0,False,0.944,0.9014,0.8935,network_Team13.pkl,23.66,0.7
+C1,"Adam [512, 256, 128, 64], 무작위 탐색 후보 (lr 3.38e-4, wd 1.61e-4)",13,"[512, 256, 128, 64]",relu,he,adam,0.000338,"{'beta1': 0.9, 'beta2': 0.999}",0.000161,False,False,0.2,128,19,0,False,0.9435,0.8989,0.8903,network_Team13.pkl,9.22,0.8
+C2,"SGD [512, 256, 128, 64] (lr 0.177, wd 9.14e-5)",13,"[512, 256, 128, 64]",relu,he,sgd,0.177,{},9.14e-05,False,False,0.2,128,20,0,False,0.9345,0.8868,0.8779,network_Team13.pkl,9.22,0.7
+C3,"Adam [512, 256, 128, 64] (lr 6.49e-4, wd 4.67e-6)",13,"[512, 256, 128, 64]",relu,he,adam,0.000649,"{'beta1': 0.9, 'beta2': 0.999}",4.67e-06,False,False,0.2,128,19,0,False,0.9458,0.9009,0.8898,network_Team13.pkl,9.22,1.0
