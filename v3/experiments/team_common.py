@@ -39,7 +39,7 @@ MAX_HIDDEN_LAYERS = 5           # 안내문 "6층 이하" → 은닉층 최대 5
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, '..', 'data', 'fashion')
-RESULT_DIR = os.path.join(HERE, '..', 'results')
+RESULT_DIR = os.path.join(HERE, '..', 'results')     # 실제 파일은 트랙별 하위 폴더에 (result_dir)
 
 
 # 1. 데이터 ==========
@@ -85,11 +85,18 @@ def result_row(optimizer, step, lr, weight_decay, seed, epochs, train_acc, val_a
     }
 
 
+def result_dir(filename):
+    """결과 파일이 들어갈 트랙별 폴더 = 파일 이름의 첫 단어 (sgd_confirm.csv → results/sgd/, final.csv → results/final/)"""
+    name = filename[len('quick_'):] if filename.startswith('quick_') else filename
+    return os.path.join(RESULT_DIR, os.path.splitext(name)[0].split('_')[0])
+
+
 def _result_path(filename, quick):
-    os.makedirs(RESULT_DIR, exist_ok=True)
     if quick:
         filename = 'quick_' + filename   # 코드 확인용 결과는 따로 (git 에 안 올라감)
-    return os.path.join(RESULT_DIR, filename)
+    folder = result_dir(filename)
+    os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, filename)
 
 
 def save_csv(filename, rows, quick=False):
@@ -103,7 +110,7 @@ def save_csv(filename, rows, quick=False):
 
 def read_csv(filename):
     """save_csv 로 저장한 결과를 다시 읽는다 (숫자 열은 float 로)."""
-    path = os.path.join(RESULT_DIR, filename)
+    path = os.path.join(result_dir(filename), filename)
     with open(path, encoding='utf-8-sig') as f:
         rows = list(csv.DictReader(f))
     for r in rows:

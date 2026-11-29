@@ -56,23 +56,28 @@ cd v3/experiments
 2. **수동 탐색**: `STEP = 'manual'` → 실행 → 출력의 "가장 좋은 학습률" 주변으로 `LR_RANGE` 를 정함
 3. **무작위 탐색**: `STEP = 'random'`, `ROUND = 1` → 실행 → 출력된 **"상위 5개 범위"** 로 `LR_RANGE`·`WD_RANGE` 를 좁히고 `ROUND = 2` 로 한 번 더
 4. **확인**: 출력된 최고값을 `BEST_LR`, `BEST_WD` 에 적고 `STEP = 'confirm'` → `val acc 0.xxxx ± 0.xxxx`
-5. **PR**: 자기 트랙 파일 + `../results/<옵티마이저>_*` 만 커밋 → push → PR (**base: `test`**) → 본문에 4)의 결과 줄과 "범위를 왜 그렇게 좁혔는지" 적기
+5. **PR**: 자기 트랙 파일 + `../results/<옵티마이저>/` 만 커밋 → push → PR (**base: `test`**) → 본문에 4)의 결과 줄과 "범위를 왜 그렇게 좁혔는지" 적기
 
 - AI·논문으로 범위의 시작값을 정해도 된다. 대신 **출처(논문 이름·수치)를 PR 에 적고**, 최종 근거는 우리 val 실험 결과(csv·그래프)로 한다.
 - 고유 값(`OPTIMIZER_PARAM`: Momentum 의 `momentum`, Adam 의 `beta1`·`beta2`)은 교재 기본값으로 시작. 바꿨다면 PR 에 근거를 적는다.
 
 **하면 안 되는 것**: `team_common.py`·`common/` 수정 · test(t10k) 사용 · 다른 트랙 파일 수정 · 남의 결과 파일 덮어쓰기
 
-## 4. 결과 파일 (`v3/results/`)
+## 4. 결과 파일 (`v3/results/` — 트랙별 폴더)
 
-| 파일 | 만드는 곳 | 내용 |
+`team_common.save_csv` 가 **파일 이름의 첫 단어로 폴더를 정한다** (예: `sgd_confirm.csv` → `results/sgd/`, `final.csv` → `results/final/`).
+
+| 폴더 | 들어 있는 것 | 만드는 곳 · 담당 |
 |---|---|---|
-| `structure_depth.*`, `structure_width.*` | s1 | 구조 × 옵티마이저 val 정확도 표·그래프 |
-| `<옵티마이저>_manual.csv/png` | s2 manual | 학습률별 학습 곡선 (실선 val, 점선 train) |
-| `<옵티마이저>_random_r<N>.csv`, `_top20.png`, `_scatter.png` | s2 random | 교재 형식 상위 20개 곡선 + 학습률·가중치 감소별 산점도 |
-| `<옵티마이저>_confirm.csv/png` | s2 confirm | seed 3개 결과 |
-| `optimizer_compare.csv/png` | s2_compare | 순위·판정 표, 막대(평균 ± 표준편차)·학습 곡선 |
-| `final.csv/png` | final_save | 최종 설정·val·test 정확도·pkl 크기 |
+| `sgd/` · `momentum/` · `adagrad/` · `adam/` | `<옵티마이저>_baseline`(교재 기본 학습률, 과제 4번 설정) · `_manual` · `_random_r<N>` (`_top20.png`, `_scatter.png`) · `_confirm` | s2 트랙 (SGD·Adam 강우, Momentum 유민, AdaGrad 한민서) |
+| `sgd/sgd_wide_*` · `adam/adam_wide_*` | 넓은 구조에서 다시 한 탐색·확인 (구조 개선 단계) | s2_sgd · s2_adam (강우) |
+| `adam/adam_wide_reg_*` | ②③④ 초깃값 · 배치 정규화 · 드롭아웃 비교 | s3_regularization (강우) |
+| `structure/` | 층 수 · 뉴런 수 × 옵티마이저 | s1_structure (강우) |
+| `batch/` | 배치 크기 32 · 64 · 256 (배치 크기만 바꿔 confirm) | s2_sgd (강우) |
+| `minseoHan/` | 한민서 0~5단계 (구조 → 옵티마이저 → 초깃값 → BN → 정규화 → 무작위 탐색 → 최종) | `minseoHan/exp*.py` (한민서) |
+| `compare/` | 4개 옵티마이저 비교 표 · 그래프 (기준값 vs 각자 최선) | s2_compare (팀장) |
+| `final/` | 최종 모델 `final.csv/png` + 테스트 평가 후보 9개 `final_candidates.csv` | final_save (팀장) |
+| `report/` | 최종 보고서(README) 그림 | report_figures (팀장) |
 
 csv 열: `optimizer, step, round, lr, weight_decay, optimizer_param, hidden, seed, epochs, train_acc, val_acc, gap, sec, val_curve, train_curve`
 (`quick_*` 파일은 코드 확인용이라 git 에 올라가지 않는다)

@@ -15,8 +15,9 @@ import time
 from pathlib import Path
 
 # 저장소 루트와 Neural_Net 폴더를 모듈 검색 경로 맨 앞에 추가
+# (11/29 팀 합치기: 지금 저장소에서는 v3/ 가 Neural_Net 역할 → 폴더 이름만 바꿈, 나머지 코드는 그대로)
 REPO = Path(__file__).resolve().parents[3]
-NN = REPO / "Neural_Net"
+NN = REPO / "v3"
 if str(NN) not in sys.path:
     sys.path.insert(0, str(NN))
 if str(REPO) not in sys.path:
@@ -35,7 +36,7 @@ from common.util import shuffle_dataset
 # 팀플 규칙상 허용된 옵티마이저와 최대 은닉층 수 상수
 ALLOWED_OPTIMIZERS = ("sgd", "momentum", "adagrad", "adam")
 MAX_HIDDEN_LAYERS = 5
-RESULTS_DIR = NN / "results"
+RESULTS_DIR = NN / "results" / "minseoHan"   # 11/29 폴더 정리: 결과는 트랙별 폴더 (results/minseoHan/)
 
 
 def load_fashion_train_val(val_rate=0.20, seed=42):
