@@ -1,6 +1,6 @@
 # coding: utf-8
 """
-[한민서 개인 산출물] exp06 파라미터 전용 튜닝 최종 모델을 network_Team13_minseo.pkl 로 저장
+[한민서 개인 산출물] exp07 파라미터 전용 튜닝 최종 모델을 network_Team13_minseo.pkl 로 저장
 - 공용 final_save.py / results/final/ 를 건드리지 않고 팀원 각자 산출물을 독립적으로 테스트·비교하기 위함
 - 설정: BN=False, Dropout=True, ReLU, He, Adam 유지 (새 기법 추가 없이 파라미터만 튜닝)
 - 실행: experiments 또는 experiments/minseoHan 폴더에서  python final_save_minseo.py
@@ -23,21 +23,21 @@ from common.trainer import Trainer
 import team_common as S
 
 
-# ===== 설정: exp06 Stage 3 3-seed 확인 최고 모델 (한민서) =====
+# ===== 설정: exp07 Stage 3 3-seed 확인 최고 모델 (한민서) =====
 TEAM_NO = 13
 
-HIDDEN = [1024, 512, 128]                   # 구조 (exp06 튜닝 결과: 139.6만 파라미터)
+HIDDEN = [1024, 512, 128]                   # 구조 (exp06/07 튜닝 결과: 139.6만 파라미터)
 ACTIVATION = 'relu'
 WEIGHT_INIT = 'he'                          # ② 가중치 초깃값
 OPTIMIZER = 'adam'                          # ① 옵티마이저
-LR = 3.9535175089524193e-04
+LR = 2.5e-04
 OPTIMIZER_PARAM = {'beta1': 0.9, 'beta2': 0.999}
-WEIGHT_DECAY = 5.4707630270864965e-06       # ④ 가중치 감소
+WEIGHT_DECAY = 1.0e-05                      # ④ 가중치 감소
 USE_BATCHNORM = False                       # ③ 배치 정규화 미사용 유지
 USE_DROPOUT = True                          # ④ 드롭아웃
-DROPOUT_RATIO = 0.2326
+DROPOUT_RATIO = 0.24
 BATCH_SIZE = S.BATCH_SIZE
-EPOCHS = 32                                 # exp06 Stage 3 (val 0.9014 ± 0.0008)
+EPOCHS = 42                                 # exp07 Stage 3 (val 0.9042 ± 0.0018, ep40~42 안정 구간 0.9035~0.9042)
 SEED = 0
 USE_VAL_FOR_TRAIN = False                   # True: 설정 확정 후 train+val 60,000장 전부로 학습 (이때 val 점수는 볼 수 없음)
 
@@ -106,7 +106,7 @@ pkl_mb = os.path.getsize(pkl_path) / 1e6
 print("저장: %s (%.1f MB)" % (os.path.abspath(pkl_path), pkl_mb))
 print("확인: Competition 폴더에서  python check_Team13.py " + pkl_name)
 
-S.save_csv('minseoHan_06_final.csv', [{
+S.save_csv('minseoHan_07_final.csv', [{
     'team_no': TEAM_NO, 'hidden': str(HIDDEN), 'activation': ACTIVATION, 'weight_init': WEIGHT_INIT,
     'optimizer': OPTIMIZER, 'lr': LR, 'optimizer_param': str(OPTIMIZER_PARAM), 'weight_decay': WEIGHT_DECAY,
     'use_batchnorm': USE_BATCHNORM, 'use_dropout': USE_DROPOUT, 'dropout_ratio': DROPOUT_RATIO,
@@ -118,6 +118,6 @@ S.save_csv('minseoHan_06_final.csv', [{
 
 # 6. 학습 곡선 ==========
 if not USE_VAL_FOR_TRAIN:
-    S.plot_curves({'final_minseo': (trainer.test_acc_list + [val_acc], trainer.train_acc_list + [train_acc])},
-                  'final model minseo (%s)' % OPTIMIZER, 'minseoHan_06_final.png', QUICK)
+    S.plot_curves({'final_minseo_exp07': (trainer.test_acc_list + [val_acc], trainer.train_acc_list + [train_acc])},
+                  'final model minseo exp07 (%s)' % OPTIMIZER, 'minseoHan_07_final.png', QUICK)
     plt.show()
