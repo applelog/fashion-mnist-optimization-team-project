@@ -273,6 +273,7 @@ fashion-mnist-optimization-team-project/      (= 교수님 PC 의 Neural_net 폴
 ├── README.md            [보고서] 최종 보고서 (이 문서)
 ├── 개발일지.md           [기록] 팀 전체 일지 + 실험 기록 표 (세 명 기록 모두)
 ├── 협업가이드.md          [협업] Git · 브랜치 · 커밋 · PR 방법
+├── LICENSE              [저작권] 13조 All rights reserved · 교재 코드 · 데이터는 원저작자 MIT
 ├── data/                [데이터] Fashion-MNIST 원본 4개 (fashion/) + 로더 mnist_reader.py
 ├── Competition/         [테스트·대회] 교수님 채점 방식으로 pkl 확인 (check_Team13.py)
 │                        ※ 교수님 파일 · test_data · pkl 은 보안상 git 에 올리지 않음 (각자 넣음)
@@ -1013,3 +1014,11 @@ python check_Team13.py        # 교수님 코드와 같은 방식으로 pkl 확�
 
 **교재 코드**
 - [WegraLee/deep-learning-from-scratch](https://github.com/WegraLee/deep-learning-from-scratch) — `common/`, `ch06/`
+
+---
+
+## 저작권
+
+© 2026 신경망 13조 (김강우, 유민, 한민서). All rights reserved.
+이 저장소의 실험 코드 · 결과 · 문서는 허락 없이 복제 · 수정 · 배포하거나 다른 과제 · 대회 제출물에 쓸 수 없습니다.
+교재 코드(`common/`, `ch06/` 의 교재 원본 부분)와 Fashion-MNIST 데이터(`data/`)는 각 원저작자의 MIT 라이선스를 따릅니다. 자세한 내용은 [LICENSE](LICENSE) 참고.
