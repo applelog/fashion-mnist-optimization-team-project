@@ -27,11 +27,10 @@ loss_ylim = (0, 1)             # 그래프 y축 범위
 # README 힌트 방식: '../data/fashion/' (실행 위치와 상관없이 이 파일 기준 경로 사용)
 data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'fashion')
 x_train, t_train = mnist_reader.load_mnist(data_dir, kind='train')
-x_test, t_test = mnist_reader.load_mnist(data_dir, kind='t10k')  # 테스트 데이터는 학습에 사용하지 않음
+# test(t10k)는 불러오지 않는다 (규칙: 테스트 데이터는 학습에 쓰지 않음, 이 비교에도 필요 없음)
 
 # mnist_reader는 0~255 값을 반환 -> 원본 load_mnist(normalize=True)와 같게 0~1로 정규화
 x_train = x_train / 255.0
-x_test = x_test / 255.0
 
 train_size = x_train.shape[0]
 
