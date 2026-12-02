@@ -7,11 +7,11 @@ __pycache__/
 *.hwp
 # 압축 데이터는 기본 제외, 단 Fashion-MNIST 원본은 팀 공용으로 포함
 *.gz
-!data/fashion/*.gz
+!**/data/fashion/*.gz
 # 보안: pkl 은 어느 폴더에 있든 올리지 않음 (모델 = 이메일 제출, test_data = 교수님 배포 자료, 실험 중 저장한 pkl)
 *.pkl
 # 교수님 Competition 파일(연락처 포함) → 각자 게시판에서 받아 Competition 폴더에 둔다
-Competition/Competition_Code_NeuralNet.py
-Competition/fashion_mnist_test_sample_selection.py
+**/Competition/Competition_Code_NeuralNet.py
+**/Competition/fashion_mnist_test_sample_selection.py
 # QUICK 모드(코드 확인용) 결과
-results/**/quick_*
+**/results/**/quick_*
