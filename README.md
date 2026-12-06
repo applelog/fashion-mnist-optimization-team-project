@@ -162,13 +162,7 @@ final_cfg = {
 
 ---
 
-## 5. 제출 파일과 확인
-
-확인 방법: `v4/` 가 교수님 PC 의 `Neural_net/` 과 같은 구조다. `v4/Competition/` 에 교수님 `Competition_Code_NeuralNet.py` · `test_data.pkl` · pkl 을 넣고 그 폴더에서 실행한다 ([`v4/Competition/README.md`](v4/Competition/README.md)). pkl · 교수님 파일은 보안상 git 에 올리지 않는다.
-
-> 교수님 10장은 한 장이 10%p 라 실력 비교에는 쓰기 어렵다 (참고: v3 B6 와 교수님 예시 모델도 test 10,000장에서는 0.8935 · 0.8919 로 비슷했지만 10장에서는 0.7 · 0.8). 모델 비교는 val, 최종 성능은 test 10,000장 기준으로 본다.
-
-### 제출 모델은 무엇을 가장 많이 틀리나 (test 10,000장)
+## 5. 제출 모델은 무엇을 가장 많이 틀리나 (test 10,000장)
 
 ![클래스별 정확도와 혼동 행렬](v4/results/report/report_v4_3_errors.png)
 
