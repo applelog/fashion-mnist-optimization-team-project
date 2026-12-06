@@ -164,14 +164,6 @@ final_cfg = {
 
 ## 5. 제출 파일과 확인
 
-| 항목 | 내용 |
-|---|---|
-| 파일 | `network_Team13.pkl` (한민서가 `final_save_minseo.py` 로 만든 `network_Team13_minseo.pkl` 을 이름만 바꿈) |
-| 객체 | `MultiLayerNetExtend` (교재 `common` 그대로), 은닉 3개 + 출력 = **4층** (6층 이하 ✅) |
-| 입력 | 0\~255 원본 그대로 (0\~1 로 학습한 뒤 첫 층 가중치를 255 로 나눔, 변환 전후 test 동일 0.8983) |
-| 교수님 채점 코드 | `test_data.pkl` (10장) accuracy **0.9** (한민서 측정) |
-| 크기 | 22.57 MB |
-
 확인 방법: `v4/` 가 교수님 PC 의 `Neural_net/` 과 같은 구조다. `v4/Competition/` 에 교수님 `Competition_Code_NeuralNet.py` · `test_data.pkl` · pkl 을 넣고 그 폴더에서 실행한다 ([`v4/Competition/README.md`](v4/Competition/README.md)). pkl · 교수님 파일은 보안상 git 에 올리지 않는다.
 
 > 교수님 10장은 한 장이 10%p 라 실력 비교에는 쓰기 어렵다 (참고: v3 B6 와 교수님 예시 모델도 test 10,000장에서는 0.8935 · 0.8919 로 비슷했지만 10장에서는 0.7 · 0.8). 모델 비교는 val, 최종 성능은 test 10,000장 기준으로 본다.
