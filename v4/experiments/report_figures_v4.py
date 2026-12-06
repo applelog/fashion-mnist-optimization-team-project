@@ -184,15 +184,15 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.4), gridspec_kw={'width_rati
 order = np.argsort(acc4)
 ax1.barh(range(10), acc4[order], color=BLUE, height=0.6, label='v4 최종 (exp08)')
 ax1.plot(acc3[order], range(10), '|', color=INK, ms=16, mew=2, label='v3 최종 (B6)')
-for k, i in enumerate(order):
-    ax1.annotate('%.1f%%  (%+.1f)' % (acc4[i] * 100, (acc4[i] - acc3[i]) * 100), (max(acc4[i], acc3[i]), k),
-                 xytext=(6, 0), textcoords='offset points', va='center', color=INK, fontsize=8.5)
+for k, i in enumerate(order):   # 숫자는 막대 · 세로선과 떨어진 오른쪽 한 칸에 (세로선 옆 숫자가 v3 값으로 읽히지 않게)
+    ax1.text(1.0, k, '  v4 %.1f%%  ·  v3 %.1f%%' % (acc4[i] * 100, acc3[i] * 100), va='center', color=INK, fontsize=8.5)
 ax1.set_yticks(range(10))
 ax1.set_yticklabels([CLASSES[i] for i in order])
-ax1.set_xlim(0.5, 1.07)
-ax1.set_xlabel('클래스별 정확도 (각 1,000장, 괄호 = v3 대비 %p)')
+ax1.set_xlim(0.5, 1.2)
+ax1.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+ax1.set_xlabel('클래스별 정확도 (각 1,000장)')
 ax1.set_title('v4 최종 모델 클래스별 정확도  (전체 %.2f%%)' % (np.trace(conf) / conf.sum() * 100), loc='left', color=INK)
-ax1.legend(loc='lower right', frameon=False, fontsize=8.5)
+ax1.legend(loc='upper center', bbox_to_anchor=(0.45, -0.12), ncol=2, frameon=False, fontsize=8.5)
 style(ax1, 'x')
 off = conf.astype(float)
 np.fill_diagonal(off, np.nan)                       # 대각선(정답)은 빼고 '헷갈린 개수'만 색으로
