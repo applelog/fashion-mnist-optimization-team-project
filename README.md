@@ -1,7 +1,7 @@
 <div align="center">
 
 # Fashion-MNIST with a from-scratch NumPy MLP
-### What actually moves validation accuracy when you can only use textbook chapters 4–6
+### What actually moves validation accuracy
 
 **English** · [한국어](README.ko.md)
 
