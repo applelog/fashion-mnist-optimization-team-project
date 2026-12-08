@@ -3,10 +3,12 @@
 Animated figures for the top-level README (English labels).
   docs/assets/accuracy_journey.gif   validation accuracy, milestone by milestone (v3 -> v4)
   docs/assets/train_vs_val_400.gif   exp08 settings trained to 400 epochs: train keeps rising, val plateaus
-Run from the repo root:  python docs/make_readme_figures.py      (numpy + matplotlib + pillow, ~1 min)
-Reads csv files only (no training, no test data).
+  docs/assets/en/*.png               English-label copies of the v3/v4 report figures used in README.md
+Run from the repo root:  python docs/make_readme_figures.py [gif|png|all]   (numpy + matplotlib + pillow, ~1 min)
+Reads stored csv files only: no training and no model evaluation. error_examples.png displays t10k images
+listed in v4/results/report/report_v4_wrong_test.csv (the evaluation was done once, after the model was final).
 """
-import csv, os
+import csv, os, sys
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -116,9 +118,169 @@ def train_vs_val():
     plt.close(fig)
 
 
+# ---------------------------------------------------------------- 3. English copies of the v3/v4 report figures
+# Same data and layout as v3/experiments/report_figures.py (fig 1) and v4/experiments/report_figures_v4.py
+# (figs 2-4); only the labels are English. The Korean originals stay in v3/ and v4/ for their reports.
+OUT_EN = os.path.join(OUT, 'en')
+V3R, V4R = os.path.join(ROOT, 'v3', 'results'), os.path.join(ROOT, 'v4', 'results')
+GRAY = '#9a9893'
+CLASSES_EN = ['T-shirt/top', 'Trouser', 'Pullover', 'Dress', 'Coat', 'Sandal', 'Shirt', 'Sneaker', 'Bag', 'Ankle boot']
+
+
+def read(*parts):
+    with open(os.path.join(*parts), encoding='utf-8-sig') as f:
+        return list(csv.DictReader(f))
+
+
+def curve(text):
+    return np.array([float(v) for v in text.split()])     # curves are stored space-separated
+
+
+def style(ax, grid_axis='y'):
+    ax.grid(axis=grid_axis, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def save_en(fig, name):
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_EN, name), dpi=150, bbox_inches='tight')
+    plt.close(fig)
+
+
+def optimizers_en():
+    """v3 fig 1: baseline vs tuned val for the 4 optimizers ([100]x4, 3 seeds x 20 epochs)"""
+    opts = [('sgd', 'SGD'), ('momentum', 'Momentum'), ('adagrad', 'AdaGrad'), ('adam', 'Adam')]
+    tuned = {'sgd': 'sgd_confirm.csv', 'momentum': 'momentum_confirm_lr0.01.csv',
+             'adagrad': 'adagrad_confirm.csv', 'adam': 'adam_confirm.csv'}    # same files as v3 s2_compare.py
+
+    def stats(o, f):
+        v = np.array([float(r['val_acc']) for r in read(V3R, o, f)])
+        return v.mean(), v.std(ddof=1)
+    fig, ax = plt.subplots(figsize=(8.5, 4.4))
+    for i, (o, name) in enumerate(opts):
+        for dx, (m, s), mk, col, lab, ha in ((-0.13, stats(o, '%s_baseline.csv' % o), 'o', BLUE, 'baseline (textbook default lr)', 'right'),
+                                             (0.13, stats(o, tuned[o]), 's', ORANGE, 'tuned (manual -> random x2 -> 3-seed confirm)', 'left')):
+            ax.errorbar(i + dx, m, yerr=s, fmt=mk, ms=8, color=col, elinewidth=2, capsize=4, label=lab if i == 0 else None)
+            ax.annotate('%.4f' % m, (i + dx, m), xytext=(-9 if ha == 'right' else 9, 0), textcoords='offset points',
+                        ha=ha, va='center', color=INK if ha == 'left' else MUTED, fontsize=9)
+    ax.set_xticks(range(len(opts)))
+    ax.set_xticklabels([n for _, n in opts])
+    ax.set_xlim(-0.6, len(opts) - 0.4)
+    ax.set_ylim(0.860, 0.900)
+    ax.set_ylabel('val accuracy (3-seed mean ± std)')
+    ax.set_title('Four optimizers, same conditions  ([100]x4 · batch 128 · 20 epochs · same split)', loc='left', color=INK)
+    ax.legend(loc='lower right', frameon=False)
+    style(ax)
+    save_en(fig, 'optimizers.png')
+
+
+def curves_en():
+    """v4 fig 2: learning curves, v3 B6 vs v4 exp08 (3-seed means)"""
+    b6 = [read(V3R, 'adam', 'adam_wide_reg_do0.3_ep30_seed%d.csv' % k)[0] for k in (0, 1, 2)]
+    e8 = [r for r in read(V4R, 'minseoHan', 'minseoHan_08_stage2_confirm.csv') if r['stage'] == 'exp08_stage2_cand2']
+    assert len(e8) == 3
+    fig, ax = plt.subplots(figsize=(8.5, 4.3))
+    for rs, lab, ls_, end in ((b6, 'v3 B6', ':', 27), (e8, 'v4 exp08', '-', 53)):
+        v = np.mean([curve(r['val_curve']) for r in rs], axis=0)
+        t = np.mean([curve(r['train_curve']) for r in rs], axis=0)
+        ep = np.arange(len(v))
+        ax.plot(ep[1:], v[1:], color=BLUE, linewidth=2, linestyle=ls_, label='%s · val' % lab)
+        ax.plot(ep[1:], t[1:], color=ORANGE, linewidth=2, linestyle=ls_, label='%s · train' % lab)
+        ax.axvline(end, color=GRAY, linewidth=1, linestyle='--')
+        ax.annotate('%s final: %d epochs\nval %.4f · train %.4f' % (lab, end, v[end], t[end]),
+                    (end, 0.858), xytext=(-4, 0), textcoords='offset points', ha='right', color=MUTED, fontsize=8)
+    ax.set_xlim(1, 56)
+    ax.set_ylim(0.85, 0.985)
+    ax.set_xlabel('epoch')
+    ax.set_ylabel('accuracy (3-seed mean)')
+    ax.set_title('Lower learning rate, longer training  (v3 B6, 30 epochs vs v4 exp08, 55 epochs)', loc='left', color=INK)
+    ax.legend(loc='upper left', frameon=False, fontsize=8.5, ncol=2)
+    style(ax)
+    save_en(fig, 'curves_b6_vs_exp08.png')
+
+
+def confusion(*parts):
+    """confusion csv (rows = true class, Korean column names in the fixed class order) -> 10x10 array"""
+    rows = read(*parts)
+    names = [c for c in rows[0] if c != 'true']
+    return np.array([[int(r[c]) for c in names] for r in rows])
+
+
+def errors_en():
+    """v4 fig 3: per-class accuracy (vs v3 B6) + confusion matrix, test t10k (evaluated once, after the model was final)"""
+    conf = confusion(V4R, 'report', 'report_v4_confusion_test.csv')
+    conf3 = confusion(V3R, 'final', 'final_confusion_test.csv')
+    acc4, acc3 = conf.diagonal() / conf.sum(axis=1), conf3.diagonal() / conf3.sum(axis=1)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.4), gridspec_kw={'width_ratios': [1, 1.25]})
+    order = np.argsort(acc4)
+    ax1.barh(range(10), acc4[order], color=BLUE, height=0.6, label='v4 final (exp08)')
+    ax1.plot(acc3[order], range(10), '|', color=INK, ms=16, mew=2, label='v3 midterm (B6)')
+    for k, i in enumerate(order):
+        ax1.text(1.0, k, '  v4 %.1f%%  ·  v3 %.1f%%' % (acc4[i] * 100, acc3[i] * 100), va='center', color=INK, fontsize=8.5)
+    ax1.set_yticks(range(10))
+    ax1.set_yticklabels([CLASSES_EN[i] for i in order])
+    ax1.set_xlim(0.5, 1.2)
+    ax1.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+    ax1.set_xlabel('per-class accuracy (1,000 images each)')
+    ax1.set_title('Final model, per-class accuracy  (overall %.2f%%)' % (np.trace(conf) / conf.sum() * 100), loc='left', color=INK)
+    ax1.legend(loc='upper center', bbox_to_anchor=(0.45, -0.12), ncol=2, frameon=False, fontsize=8.5)
+    style(ax1, 'x')
+    off = conf.astype(float)
+    np.fill_diagonal(off, np.nan)                       # colour only the mistakes
+    im = ax2.imshow(off, cmap=matplotlib.colors.LinearSegmentedColormap.from_list('b', ['#f5f9fe', BLUE, '#0d366b']))
+    for i in range(10):
+        for j in range(10):
+            if i != j and conf[i, j] >= 15:
+                ax2.text(j, i, conf[i, j], ha='center', va='center', fontsize=7.5,
+                         color='white' if conf[i, j] > np.nanmax(off) * 0.5 else INK)
+    ax2.set_xticks(range(10))
+    ax2.set_xticklabels(CLASSES_EN, rotation=45, ha='right', fontsize=8)
+    ax2.set_yticks(range(10))
+    ax2.set_yticklabels(CLASSES_EN, fontsize=8)
+    ax2.set_xlabel('predicted')
+    ax2.set_ylabel('true')
+    ax2.set_title('What gets confused with what  (diagonal removed, counts >= 15 shown)', loc='left', color=INK, fontsize=10)
+    fig.colorbar(im, ax=ax2, fraction=0.04, label='wrong predictions')
+    save_en(fig, 'errors.png')
+    return conf
+
+
+def error_examples_en(conf):
+    """v4 fig 4: the 4 most confused pairs, first 8 test images of each in t10k order (not cherry-picked)"""
+    sys.path.insert(0, os.path.join(ROOT, 'v4'))
+    from data import mnist_reader
+    x_test, _ = mnist_reader.load_mnist(os.path.join(ROOT, 'v4', 'data', 'fashion'), kind='t10k')   # display only
+    wrong = read(V4R, 'report', 'report_v4_wrong_test.csv')
+    pairs = sorted(((conf[i, j], i, j) for i in range(10) for j in range(10) if i != j), reverse=True)[:4]
+    fig, axes = plt.subplots(len(pairs), 8, figsize=(10, 5.6))
+    for row, (n, i, j) in enumerate(pairs):
+        idx = [int(r['index']) for r in wrong if int(r['true']) == i and int(r['pred']) == j][:8]
+        for col, ax in enumerate(axes[row]):
+            ax.imshow(x_test[idx[col]].reshape(28, 28), cmap='gray_r')
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for s in ax.spines.values():       # full light frame (the global style hides top/right spines)
+                s.set_visible(True)
+                s.set_color(GRID)
+        axes[row, 0].set_ylabel('%s -> %s\n%d images' % (CLASSES_EN[i], CLASSES_EN[j], n), rotation=0, ha='right',
+                                va='center', color=INK, fontsize=9.5, labelpad=10)
+    fig.suptitle('The 4 most confused pairs (true -> predicted): first 8 in test order, not cherry-picked',
+                 x=0.02, ha='left', color=INK, fontsize=10)
+    save_en(fig, 'error_examples.png')
+
+
 if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True)
-    journey()
-    train_vs_val()
-    for f in sorted(os.listdir(OUT)):
-        print('%-26s %6.0f KB' % (f, os.path.getsize(os.path.join(OUT, f)) / 1024))
+    import sys
+    what = sys.argv[1] if len(sys.argv) > 1 else 'all'     # gif | png | all
+    os.makedirs(OUT_EN, exist_ok=True)
+    if what in ('gif', 'all'):
+        journey()
+        train_vs_val()
+    if what in ('png', 'all'):
+        optimizers_en()
+        curves_en()
+        error_examples_en(errors_en())
+    for d in (OUT, OUT_EN):
+        for f in sorted(os.listdir(d)):
+            if os.path.isfile(os.path.join(d, f)):
+                print('%-32s %6.0f KB' % (os.path.relpath(os.path.join(d, f), OUT), os.path.getsize(os.path.join(d, f)) / 1024))
