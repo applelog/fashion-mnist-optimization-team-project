@@ -1,7 +1,7 @@
 <div align="center">
 
 # Fashion-MNIST, NumPy 로 직접 만든 MLP
-### 교재 4~6장만 쓸 수 있을 때, 검증 정확도를 실제로 움직이는 것은 무엇인가
+### 검증 정확도를 실제로 움직이는 것은 무엇인가
 
 [English](README.md) · **한국어**
 
