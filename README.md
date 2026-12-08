@@ -1,247 +1,414 @@
-# 우리들의 신경망 모델 — 13조 최종 보고서 (v4)
+<div align="center">
 
-**2026 신경망 팀플 · Fashion-MNIST 분류** · 김강우 · 유민 · 한민서
+# Fashion-MNIST with a from-scratch NumPy MLP
+### What actually moves validation accuracy when you can only use textbook chapters 4–6
 
-| 버전 | 시점 | 내용 | 보고서 |
-|---|---|---|---|
-| **v4** | 최종 발표 (2026-12-08) | 중간발표 이후 작업. 한민서 같은 모델을 더 오래 학습(exp06\~08) → **최종 모델** · 중간발표 모델 0.7 원인 분석 · 김강우 배치 정규화 실험 · 유민 다른 조 방법 검토 (둘 다 오르지 않아 채택 안 함) | **이 문서** |
-| v3 | 중간발표 (2026-12-01) | 옵티마이저 4개 비교 · 구조 개선 · 드롭아웃 → 중간발표 모델 B6 | [v3/README.md](v3/README.md) |
-| v1 · v2 | 11/25 | 공통 코드 이전의 초기 실험 | `v1/` · `v2/` |
+**English** · [한국어](README.ko.md)
+
+![python](https://img.shields.io/badge/python-3.8-3776AB?logo=python&logoColor=white)
+![numpy only](https://img.shields.io/badge/framework-NumPy%20only-013243?logo=numpy&logoColor=white)
+![no GPU](https://img.shields.io/badge/GPU-none-lightgrey)
+![val](https://img.shields.io/badge/val-0.9064%20%C2%B1%200.0019-2a78d6)
+![test](https://img.shields.io/badge/test%20(t10k)-0.8983-555555)
+![competition](https://img.shields.io/badge/competition-tied%201st%20of%2013-eb6834)
+
+Team 13 · 2026 Neural Networks course · 김강우 · 유민 · 한민서
+
+</div>
+
+> [!NOTE]
+> This repository is a **finished study**, kept as a reference for anyone tuning a small MLP under tight rules.
+> Every number below comes from a csv in this repo. Bad results were never deleted, and the test set was never used to make a decision.
+
+```text
+dataset    Fashion-MNIST, 28×28 grayscale, 10 classes       train 60,000 → 48,000 train / 12,000 val (split seed 0)
+model      MultiLayerNetExtend (Affine–ReLU ×3 → Affine–Softmax), [1024, 512, 128], He init, dropout 0.3014, no BatchNorm
+optimizer  Adam lr 1.927e-4 (β1 0.9, β2 0.999), weight decay 9.594e-6, batch 128, 53 epochs
+result     val 0.9064 ± 0.0019 (3 seeds) · test 0.8983 (t10k, measured once) · competition 0.91 / 0.82 (tied 1st of 13)
+stack      Python 3.8 · NumPy · matplotlib — the textbook's own layers/optimizers, no deep-learning framework, CPU only
+```
+
+## TL;DR — ten findings
+
+| # | Finding | Evidence |
+|---|---|---|
+| F1 | **The optimizer matters less than its learning rate.** After tuning, SGD / Momentum / AdaGrad / Adam ended within 0.55%p. SGD alone gained +1.70%p just from its learning rate. | [§4.1](#41-optimizer-choice--learning-rate) |
+| F2 | **Width and dropout beat depth.** Adam 0.8904 → 0.9006 came from a 1024-wide first layer, and dropout 0.3 cut the train−val gap from 7.3%p to 4.7%p. | [§4.2](#42-width--dropout-beat-depth) |
+| F3 | **BatchNorm "just switched on" hurts.** At the same learning rate the gap grew to 8.5%p. Re-searching lr and dropout with BN still plateaued at ≈0.90. | [§4.3](#43-batchnorm-did-not-pay-off-here) |
+| F4 | **Single-seed winners disappear.** A search winner at 0.9025 was 0.8957 over 3 seeds, and a BN search winner did the same. | [§4.4](#44-single-seed-winners-disappear) |
+| F5 | **Short-budget search is biased toward large learning rates.** 5-epoch winners fell below baseline when trained for 20 epochs. | [§4.4](#44-single-seed-winners-disappear) |
+| F6 | **The last +0.58%p came from patience, not new tricks.** Same techniques, half the learning rate, twice the epochs. | [§4.5](#45-lower-lr--longer-training) |
+| F7 | **Past ~53 epochs you only memorize.** In a 400-epoch run train reaches 0.999 while val stays ≈0.906. | [§4.6](#46-training-for-400-epochs) |
+| F8 | **10-image test sets are mostly noise.** The same model scores 7–10/10 depending on the epoch. A 0.7 had a 4% chance for a model that averages 9.15/10. | [§4.7](#47-small-test-sets-are-noise) |
+| F9 | **The MLP's ceiling is shirts.** Shirt accuracy is 66.5%, and the four "tops" classes cause most errors, so a CNN is the next step. | [§4.8](#48-what-the-final-model-gets-wrong) |
+| F10 | **Selecting on validation transferred to unseen data.** Val and test ranks agreed (rank correlation 0.97 over 9 candidates). Unseen competition sets: 0.91 and 0.82 (the top score on the harder set). | [§5](#5-final-model--competition) |
+
+<p align="center"><img src="docs/assets/accuracy_journey.gif" width="760" alt="validation accuracy from the assignment baseline (0.8679) to the final model (0.9064), one change at a time"></p>
 
 ---
 
-## 0. 결론 먼저
+## Contents
+1. [Problem & constraints](#1-problem--constraints)
+2. [Protocol (the part worth copying)](#2-protocol-the-part-worth-copying)
+3. [Timeline v1 → v4](#3-timeline-v1--v4)
+4. [Findings](#4-findings)
+5. [Final model & competition](#5-final-model--competition)
+6. [Related work](#6-related-work)
+7. [Lessons, limitations, next steps](#7-lessons-limitations-next-steps)
+8. [Slides](#8-slides)
+9. [Reproduce](#9-reproduce)
+10. [Repository layout](#10-repository-layout)
+11. [References](#11-references) · [Team](#team) · [License](#license)
 
-> **흐름** — 중간발표 모델(B6)은 교수님 10장에서 **0.7** 이었다. 성능을 더 올리려고 v4 에서는 **같은 모델을 더 오래 학습**했고 (2절), 최종 모델은 test **0.8983**, 교수님 10장 **0.9** 다. 나중에 B6 의 0.7 을 분석해 보니 셔츠 · 코트 · 티셔츠 같은 **상의에 약한 모델**이 바로 그 약한 클래스 3장을 틀린 것이었고, 더 오래 학습한 최종 모델은 그중 2장을 맞혔다 (1절).
->
-> **한 줄 결론** — v3 에서 정한 기법(Adam · He · 드롭아웃, 배치 정규화 없음)은 그대로 두고 **파라미터만** 다시 맞췄다. 학습률을 절반으로 낮추고 두 배 가까이 오래 학습하니 **val 0.9006 → 0.9064 (+0.58%p)**, **test 0.8935 → 0.8983** 으로 올랐다.
->
-> 다른 기법으로 **배치 정규화**를 켜 보는 실험도 했지만 학습률 · 드롭아웃을 다시 찾아도 val 이 약 0.90 에 머물렀다 (4절). 다른 조(9 · 12조)의 학습 방법을 적용해 본 것도 결과가 좋지 않았다 (7절). **최종 모델은 exp08 그대로.**
+---
 
-| | v3 최종 (B6, 중간발표) | **v4 최종 (exp08, 한민서)** |
+## 1. Problem & constraints
+
+| Rule (from the course brief) | How it shaped the work |
+|---|---|
+| Use only *Deep Learning from Scratch* ch. 4–6 | NumPy `MultiLayerNetExtend` + `Trainer` from the textbook. Techniques: SGD / Momentum / AdaGrad / Adam, Xavier / He, BatchNorm, weight decay, dropout, validation-based search. No CNN (ch. 7). |
+| ≤ 6 layers | At most 5 hidden layers + output. The code asserts this before training. |
+| Manual search, then **randomized search** | Every track ran manual → random (2 rounds) → confirmation. |
+| Train/val only; **test only for evaluation** | 48,000 / 12,000 split. t10k is touched only after a candidate is final. |
+| Submit one pickled `MultiLayerNet(Extend)`; the grader feeds raw 0–255 pixels from `Neural_net/Competition` | We train on 0–1 inputs, so we fold the scaling into the weights before pickling (see [§2](#2-protocol-the-part-worth-copying)). |
+
+The grader is the professor's script: unpickle `network_Team13.pkl`, then call `network.accuracy(x_test, t_test)` on a fresh sample drawn from Fashion-MNIST t10k.
+
+## 2. Protocol (the part worth copying)
+
+```mermaid
+flowchart LR
+    A["baseline<br/>assignment-4 setup<br/>[100]×4, 20 ep, 3 seeds"] --> B["manual search<br/>lr × 5, 10 ep"]
+    B --> C["random search<br/>lr=10^U(a,b), wd=10^U(c,d)<br/>30 trials × 5 ep"]
+    C --> D["round 2<br/>narrow to top-5 range<br/>30 more trials"]
+    D --> E["confirm<br/>top-2 × 3 seeds × 20 ep"]
+    E --> F["one change at a time<br/>structure · init · BN · dropout"]
+    F --> G["finalize<br/>train 48k, seed 0"]
+    G --> H(["test t10k once<br/>+ pickle"])
+    style H fill:#fde8e0,stroke:#eb6834
+    style E fill:#e3eefb,stroke:#2a78d6
+```
+
+| Knob | Fixed value | Why |
 |---|---|---|
-| 은닉층 | `[1024, 512, 256]` | **`[1024, 512, 128]`** |
-| 학습률 (Adam, β1 0.9 · β2 0.999) | 3.91e-4 | **1.927e-4** |
-| 가중치 감소 | 3.21e-5 | **9.594e-6** |
-| 드롭아웃 | 0.3 | **0.3014** |
-| epoch | 27 (확인 30) | **53** (확인 55) |
-| 초깃값 · 활성화 · 배치 · BN | He · ReLU · 128 · 끔 | He · ReLU · 128 · 끔 (같음) |
-| **val** (분할 seed 0, seed 0·1·2) | 0.9006 ± 0.0008 | **0.9064 ± 0.0019** |
-| train − val (과적합) | 4.7%p | 6.6%p |
-| **test** (t10k 10,000장, 1회) | 0.8935 | **0.8983** |
-| 교수님 `test_data.pkl` (10장) | 0.7 | **0.9** |
-| pkl | 23.7 MB | 22.57 MB |
+| data split | train 48,000 / val 12,000, `SPLIT_SEED = 0`, inputs scaled to 0–1 | Same as the textbook. Everyone compares on the same 12,000 images. |
+| seeds | 0, 1, 2 for every confirmation; report mean ± std | One run is luck (F4). |
+| budget | random search 30 trials × 5 epochs, at most 2 rounds per track | Equal budget per optimizer, so the comparison is fair. |
+| shared config | [`team_common.py`](v4/experiments/team_common.py), edited by the lead only | Nobody's numbers drift. |
+
+**Decision rule.** Rank candidates by mean validation accuracy. A candidate counts as *similar* to the best one when
+
+```text
+best_mean − mean  <  max(0.5 %p, std_best + std_candidate)
+```
+
+Otherwise it counts as *lower*. Among similar candidates we keep the one with the smaller seed spread or the smaller train−val gap. Why 0.5%p: on 12,000 images at ≈90% accuracy the sampling error alone is √(0.9·0.1/12000) ≈ ±0.27%p.
+
+**Shipping a model the grader can read.** The network was trained on x/255, but the grader feeds raw pixels. Because (x/255)·W1 = x·(W1/255), we divide the first weight matrix by 255, then assert that the predictions match before and after. Each layer caches its last input, so we run a 1-sample `predict` before pickling (protocol 4). Our pickle is 22.6 MB; the grader's example pickle was 49 MB. We load every received pickle with a whitelist unpickler (`common.*`, `numpy.*`, `OrderedDict` only).
+
+## 3. Timeline v1 → v4
+
+```mermaid
+flowchart LR
+    v1["<b>v1</b> · 11/25<br/>quick A/B scripts<br/>layers, optimizers<br/>(1,000-image eval)"] --> v2["<b>v2</b> · 11/25<br/>brief-driven design<br/>staged plan + lib<br/>(framework, not run)"]
+    v2 --> v3["<b>v3</b> · 11/28–12/01<br/>4 optimizer tracks<br/>shared protocol<br/>→ B6: val 0.9006"]
+    v3 --> v4["<b>v4</b> · 12/02–12/08<br/>re-tune B6 · BN · 400 ep<br/>→ exp08: val 0.9064"]
+    v4 --> c(["competition 12/08<br/>tied 1st of 13"])
+    style v4 fill:#e3eefb,stroke:#2a78d6
+    style c fill:#fde8e0,stroke:#eb6834
+```
+
+| Version | Period | What it was | Outcome | Docs |
+|---|---|---|---|---|
+| **v1** | 11/25 | Single-file scripts (`baseline.py`, `compare.py`): SGD baseline and an A/B over layers and optimizers. Accuracy measured on 1,000 samples, seed 42. | Showed we needed one shared protocol, not ad-hoc comparisons. | [`v1/`](v1) |
+| **v2** | 11/25 | Re-designed from the course brief: stages 0 → 1a–1c (depth, width, activation) → 2a–2d (optimizer, init, BN, regularization) → 3 manual → 4 random search → final → check. Introduced the "one change at a time, 3 seeds, ±0.5%p" rules. | Superseded by v3 before full runs. The rules carried over. | [`v2/README.md`](v2/README.md) |
+| **v3** | 11/28–12/01 | One track per member. **SGD · Adam (김강우), Momentum (유민), AdaGrad (한민서)** all on the same `[100]×4` baseline, followed by structure, init, BN and dropout studies. | **B6** = Adam [1024, 512, 256] + dropout 0.3: val 0.9006 ± 0.0008, test 0.8935. Midterm presentation. | [`v3/README.md`](v3/README.md) (KR) |
+| **v4** | 12/02–12/08 | Re-tuned B6 (exp06 → 07 → 08, 한민서). BN re-search (김강우). Other teams' recipes (유민). 400-epoch and 60k-image checks. | **exp08**: val 0.9064 ± 0.0019, test 0.8983. Final presentation and competition. | [`v4/README.md`](v4/README.md) (KR) |
+
+## 4. Findings
+
+> Figures inside `v3/` and `v4/` have Korean labels. The GIFs in this README are generated by [`docs/make_readme_figures.py`](docs/make_readme_figures.py).
+
+### 4.1 Optimizer choice < learning rate
+
+Same net (`[100]×4`, He, ReLU, batch 128, 20 epochs), each optimizer tuned by the same search budget:
+
+| Optimizer (owner) | Baseline val | Tuned lr | Tuned wd | Tuned val (3 seeds) | Δ |
+|---|---|---|---|---|---|
+| SGD (김강우) | 0.8679 | 0.01 → **0.115** | 3.49e-7 | 0.8849 ± 0.0043 | **+1.70%p** |
+| Momentum (유민) | 0.8854 | 0.01 (kept) | 0 | 0.8854 ± 0.0030 | +0.00%p |
+| AdaGrad (한민서) | 0.8867 | 0.0101 | 1.03e-6 | 0.8881 ± 0.0028 | +0.14%p |
+| **Adam** (김강우) | 0.8885 | 7.83e-4 | 1.02e-6 | **0.8904 ± 0.0035** | +0.19%p |
+
+- The spread between best and worst is **0.55%p**, so all four count as *similar* under the rule.
+- The textbook default lr = 0.01 was simply too small for SGD.
+- Adam was picked for three reasons: highest mean, least sensitive to lr (0.0005–0.0022 all landed at 0.878–0.882), and still best after widening.
+- Untuned baselines ranked the same on test (SGD 0.8600 < Momentum 0.8770 < AdaGrad 0.8778 < Adam 0.8856), measured after selection.
+
+![optimizer comparison](v3/results/report/report_1_optimizers.png)
+
+### 4.2 Width + dropout beat depth
+
+| Step (Adam, 3 seeds) | Change | val |
+|---|---|---|
+| tuned | `[100]×4`, lr 7.83e-4 | 0.8904 ± 0.0035 |
+| wider | `[512, 256, 128, 64]` | 0.8924 ± 0.0044 |
+| search round 3 | lr 3.91e-4, wd 3.21e-5 | 0.8970 ± 0.0020 |
+| one layer less | `[512, 256, 128]` | 0.8983 ± 0.0031 |
+| **wide first layer** | **`[1024, 512, 256]`** | **0.9006 ± 0.0018** (first 3-seed mean ≥ 0.90) |
+| + dropout 0.3 (B6) | 27 epochs | **0.9006 ± 0.0008**, gap 7.3 → 4.7%p |
+
+<details><summary>Rejected attempts (kept on purpose)</summary>
+
+| Attempt | val (3 seeds) | Why it lost |
+|---|---|---|
+| 30 epochs, no dropout | 0.8949 ± 0.0053 | overfits (train 0.963) |
+| `[512, 512, 256, 128]` | 0.8959 ± 0.0055 | deeper ≠ better |
+| `[512, 256]` (2 hidden) | 0.8963 ± 0.0003 | too shallow |
+| search round 4 | 0.8957 ± 0.0035 | its 0.9025 winner was one lucky seed (F4) |
+| Xavier init | 0.8967 ± 0.0002 | He 0.8983 (ReLU → He, as expected) |
+| SGD 40 epochs, lr 0.177 | 0.6296 ± 0.4598 | seed 0 diverged after epoch 24 |
+| depth sweep (100 units each, 10 ep) | 6 layers 0.8818 < 5 layers 0.8844 | width was the consistent lever |
+
+</details>
+
+### 4.3 BatchNorm did not pay off here
+
+`[1024, 512, 256]`, Adam, seed 0, 20 epochs (v3). One change at a time:
+
+| Condition | val | train | gap |
+|---|---|---|---|
+| He (reference) | 0.9026 | 0.9635 | 6.1%p |
+| + BatchNorm | 0.8917 | **0.9765** | **8.5%p** |
+| + dropout 0.3 | 0.8988 | 0.9364 | 3.8%p |
+| BN + dropout 0.3 | 0.8939 | 0.9477 | 5.4%p |
+
+In v4 we gave BN a fair shot with its own random search (lr = 10^U(−3.7, −2.5), dropout = U(0.1, 0.5), 18 × 20 epochs). We then confirmed the top 2 with 3 seeds × 53 epochs:
+
+| `[1024, 512, 128]`, wd 9.594e-6 | lr | dropout | val (3 seeds) | gap |
+|---|---|---|---|---|
+| **exp08, BN off (final)** | 1.93e-4 | 0.30 | **0.9064 ± 0.0019** | 6.6%p |
+| exp08 + BN | 1.93e-4 | 0.30 | 0.8999 ± 0.0014 | 8.2%p |
+| BN + search #1 | 4.09e-4 | 0.25 | 0.8991 ± 0.0031 | 8.6%p |
+| BN + search #2 | 8.80e-4 | 0.11 | 0.8984 ± 0.0023 | 8.7%p |
+
+- With dropout and weight decay already in place, BN only fit train better.
+- The expected benefit of large learning rates didn't show up: lr ≥ 1.3e-3 mostly ranked at the bottom.
+
+### 4.4 Single-seed winners disappear
+
+| What looked like a win | After 3 seeds |
+|---|---|
+| v3 Adam search round 4: **0.9025** (seed 0) | 0.8957 ± 0.0035 |
+| v4 BN search #1: 0.8992 vs exp08+BN 0.8911 (seed 0, 20 ep) | 0.8991 ± 0.0031 vs 0.8999 ± 0.0014, i.e. *similar* |
+| 5-epoch search winners (Adam, Momentum) | below baseline at 20 epochs (short budgets favor large lr, as Hyperband warns) |
+
+That is why every candidate went through a *confirm* stage of 3 seeds at full length.
+
+### 4.5 Lower LR × longer training
+
+v4 kept every technique from v3 and only re-tuned parameters (한민서, exp06 → 08):
+
+| Stage | Key change | val (3 seeds) | test (record only) |
+|---|---|---|---|
+| v3 B6 | `[1024, 512, 256]`, lr 3.91e-4, 27 ep | 0.9006 ± 0.0008 | 0.8935 |
+| exp06 | `[1024, 512, 128]`, lr 3.95e-4, 32 ep | 0.9014 ± 0.0008 | 0.8924 |
+| exp07 | lr 2.50e-4, 42 ep | 0.9042 ± 0.0018 | 0.8966 |
+| **exp08** | **lr 1.93e-4, 53 ep** | **0.9064 ± 0.0019** | **0.8983** |
+
+- Both curves overlap up to about epoch 30.
+- With half the learning rate, val keeps creeping up after that and peaks at epoch 53. The cost: the gap grows from 4.7 to 6.6%p.
+
+![v3 B6 vs v4 exp08 curves](v4/results/report/report_v4_2_curves.png)
+
+### 4.6 Training for 400 epochs
+
+What does "more epochs" buy? We trained exp08's settings to 400 epochs (3 seeds, about 5 h on CPU). One epoch is 375 weight updates.
+
+<p align="center"><img src="docs/assets/train_vs_val_400.gif" width="760" alt="train accuracy rises to 0.999 over 400 epochs while validation stays near 0.906"></p>
+
+| epoch | train | val (3 seeds) | gap |
+|---|---|---|---|
+| 10 | 0.9060 | 0.8866 | 1.9%p |
+| **53 (submitted)** | 0.9720 | 0.9064 | 6.6%p |
+| 100 | 0.9890 | 0.9068 | 8.2%p |
+| 400 | 0.9990 | 0.9070 | 9.2%p |
+
+- The best 10-epoch window (337–346) averages 0.9078, which is +0.4%p over the window around epoch 53. That is *similar* under our rule, at 6–7× the compute.
+- We also tried training on all 60,000 images (train + val) at 53 epochs: test 0.9006 vs 0.8983, inside the ±0.3%p sampling error. It leaves no validation set to detect overfitting, so it was not adopted.
+
+### 4.7 Small test sets are noise
+
+The professor's example file had only **10 images**.
+
+- The midterm model B6 scored 0.7 on it. That was not a bug: it missed two T-shirts and a coat, its weakest classes.
+- Using B6's per-class test accuracy, the expected score is 9.15/10, and P(≤ 7) ≈ 4%.
+- To see how noisy a 10-image score is, we re-trained the 400-epoch runs and scored **all 1,200 checkpoints**. The seed 0 · epoch 53 checkpoint matches the submitted pickle (max weight diff 5e-14).
+
+| checkpoints | 10/10 | 9/10 | 8/10 | 7/10 | 6/10 |
+|---|---|---|---|---|---|
+| 1,200 (3 seeds × 400 epochs) | 8% | 54% | 31% | 6% | 1% |
+
+- After epoch 53 the mean stays flat at 8.6–8.8/10. Neighbouring epochs flip between 7 and 10.
+- Image #8 (a T-shirt read as a shirt) is wrong in 85% of the checkpoints.
+- **Never pick an epoch on a 10-image score.**
+
+![professor's 10 images per epoch](v4/results/kangwoo/kangwoo_long_exp08_prof10.png)
+
+### 4.8 What the final model gets wrong
+
+On t10k (evaluated once, after the model was final):
+
+- **Strong (> 96%):** trousers, bag, sneaker, sandal, ankle boot.
+- **Weak:** dress 88.3, coat 86.4, T-shirt 86.1, pullover 84.9 and **shirt 66.5%** (335 of the 1,017 errors).
+- **Top confusions:** shirt → T-shirt 117, T-shirt → shirt 100, shirt → pullover 98, shirt → coat 96.
+- An MLP flattens 28×28 pixels into a vector, so collars, buttons and sleeves are only a few pixels apart. Spatial features (a CNN, ch. 7) are the obvious next step; they were out of scope.
+
+![per-class accuracy and confusion matrix](v4/results/report/report_v4_3_errors.png)
+![most confused pairs](v4/results/report/report_v4_4_error_examples.png)
+
+## 5. Final model & competition
 
 ```python
-# v4 최종 제출 모델 (한민서 exp08 e8_r04) → val 0.9064 ± 0.0019 · test 0.8983
+# v4/experiments/minseoHan/final_save_minseo.py — the submitted network_Team13.pkl (22.57 MB)
 final_cfg = {
-    "hidden_size_list": [1024, 512, 128],
+    "hidden_size_list": [1024, 512, 128],   # 4 Affine layers (≤ 6)
     "activation": "relu",
     "weight_init_std": "he",
     "use_batchnorm": False,
-    "use_dropout": True,
-    "dropout_ratio": 0.3014,
+    "use_dropout": True,  "dropout_ratio": 0.3014,
     "weight_decay_lambda": 9.594154960468419e-06,
     "optimizer": "adam",
     "optimizer_param": {"lr": 0.0001927194678927587, "beta1": 0.9, "beta2": 0.999},
     "mini_batch_size": 128,
     "epochs": 53,
-    "seed": 0,           # 제출 pkl 은 seed 0 하나 (확인은 seed 0·1·2 × 55 epoch)
+    "seed": 0,                               # confirmation used seeds 0, 1, 2
 }
 ```
 
-- 코드: [`v4/experiments/minseoHan/final_save_minseo.py`](v4/experiments/minseoHan/final_save_minseo.py) (설정 블록이 위와 같음)
-- 결과: [`v4/results/minseoHan/minseoHan_08_final.csv`](v4/results/minseoHan/minseoHan_08_final.csv) — train 0.9707 · val 0.9056 · test 0.8983 (seed 0)
+| | v3 B6 (midterm) | **v4 exp08 (final)** |
+|---|---|---|
+| validation (12,000, 3 seeds) | 0.9006 ± 0.0008 | **0.9064 ± 0.0019** |
+| train − val | 4.7%p | 6.6%p |
+| test t10k (10,000, once) | 0.8935 | **0.8983** |
+| professor's 10-image example | 0.7 | 0.9 |
+| **competition** (unseen samples, 13 teams) | — | **data1 0.91** (median of 13 teams: 0.91) · **data2 0.82** (best, tied) |
+| **final grade** | — | presentation 14.5 + competition 5/5 = **19.5, tied 1st of 13** |
 
----
+Every team scored lower on data2 (range 0.65–0.82), so it was the harder set, and our validation-selected model held up best on it.
 
-## 1. 출발점 — 중간발표 모델(B6)은 왜 교수님 10장에서 0.7 이었나 (성능 분석)
+## 6. Related work
 
-> **요약** — 버그가 아니다. B6 는 test 10,000장에서 0.8935 였지만 **셔츠 · 코트 · 티셔츠 같은 상의에 약했고**, 교수님 10장 중 바로 그 약한 클래스 3장(티셔츠/탑 2장 · 코트 1장)을 틀렸다. 이 10장에서 B6 가 7장 이하를 맞힐 확률은 약 4% 로, 운도 나쁜 쪽으로 나왔다. v4 에서 성능을 올리려고 **같은 모델을 더 오래 학습**한 최종 모델(2절)은 그중 2장을 맞혀 0.9 가 됐다. (이 분석은 v4 학습을 마친 뒤 12-07 에 했다.)
-
-**① 변환 문제가 아니다.** 교수님 데이터는 0\~255 원본이고 우리는 0\~1 로 학습했다. 저장 직전 첫 층 가중치를 255 로 나눠 같은 결과가 나오게 했고, 변환 전후 test 10,000장 정확도가 같았다 (B6 0.8935). 교수님 코드도 에러 없이 실행됐다.
-
-**② B6 의 성능 분석 — 상의에 약하다** (test 10,000장, 중간발표 때 성능평가로 잰 결과)
-
-![B6 클래스별 정확도와 혼동 행렬](v3/results/report/report_9_final_classes.png)
-
-| 잘 맞힘 (95% 이상) | 약점 |
-|---|---|
-| 가방 97.6% · 스니커즈 97.4% · 바지 97.4% · 샌들 96.4% · 앵클부츠 95.5% | **셔츠 72.0%** · **코트 75.0%** · 티셔츠/탑 82.8% · 풀오버 85.6% |
-
-- B6 가 가장 많이 헷갈린 것: 코트 → 풀오버 125장, 티셔츠 → 셔츠 111장, 셔츠 → 풀오버 109장, 셔츠 → 티셔츠 81장. 28×28 흑백에서 모양이 비슷한 상의 4종을 서로 헷갈린다.
-
-**③ 교수님 10장에서 틀린 3장 = 바로 그 약한 클래스.** 10장의 정답은 가방 · 스니커즈 3 · 드레스 · 티셔츠/탑 2 · 코트 · 앵클부츠 2 이다 (교수님 코드와 같은 `predict`, 확률은 softmax).
-
-| 번호 | 정답 | B6 (중간발표) | exp08 (v4 최종) |
+| Paper | Claim | Our result | Verdict |
 |---|---|---|---|
-| 3 | 티셔츠/탑 | ✗ 셔츠 (정답 확률 0.44 vs 셔츠 0.51, 아슬아슬) | ✓ |
-| 4 | 코트 | ✗ 드레스 (정답 0.32 vs 드레스 0.66) | ✓ |
-| 8 | 티셔츠/탑 | ✗ 셔츠 (정답 0.23 vs 셔츠 0.72) | ✗ 셔츠 (정답 0.19 vs 셔츠 0.77) |
-| 나머지 7장 | | ✓ | ✓ |
-| **정확도** | | **0.7** | **0.9** |
+| Xiao et al. 2017 (Fashion-MNIST) | sklearn MLPClassifier best test 0.871, table best SVC 0.897 | NumPy MLP test 0.8983 | **+2.7%p over their MLP**, above their best SVC |
+| Choi et al. 2019 | optimizer rankings depend on tuning protocol | 4 optimizers within 0.55%p after tuning | agrees |
+| Wilson et al. 2017 | adaptive methods learn fast and may generalize worse | Adam rose fastest and stalled at epoch 12, but was never worse than SGD | partly |
+| Ioffe & Szegedy 2015 (BN) | allows higher lr, regularizes | no gain with dropout + wd in place, larger gap | partly / no |
+| Li et al. 2019 (Dropout × BN) | variance shift when combined | BN + dropout < dropout alone | agrees |
+| Srivastava et al. 2014 (Dropout) | reduces overfitting | gap 7.3 → 4.7%p | agrees |
+| He et al. 2015 / Glorot & Bengio 2010 | He init for ReLU | He 0.8983 > Xavier 0.8967 | agrees (small) |
+| Bergstra & Bengio 2012 | random search, few hyperparameters matter | lr dominates, wd barely matters in range | agrees |
+| Li et al. 2018 (Hyperband) | low-budget ranks ≠ full-budget ranks | 5-epoch winners lost at 20 epochs | agrees |
+| Keskar et al. 2017 | large batches generalize worse | batch 256 worst at 10 epochs; 32 = 128 at 20 epochs | partly |
 
-**④ 확률로 보면 운도 나빴다.** test 10,000장의 클래스별 정확도로, 이 10장을 몇 장 맞힐지 계산했다 (각 장을 그 클래스 정확도로 맞힌다고 보고 계산).
+## 7. Lessons, limitations, next steps
 
-| | 이 10장의 클래스별 정확도 (test 10,000장 기준) | 기대 맞힘 | 10장 다 맞힐 확률 | 9장 | 8장 | **7장 이하** |
-|---|---|---|---|---|---|---|
-| B6 | 티셔츠/탑 82.8% · **코트 75.0%** · 드레스 93.8% · 나머지 95.5\~97.6% | 9.15장 | 40% | 40% | 16% | **4%** |
-| exp08 | 티셔츠/탑 86.1% · **코트 86.4%** · 드레스 88.3% · 나머지 96.1\~97.7% | 9.28장 | 47% | 38% | 13% | 3% |
+**Lessons**
+1. **Fix the comparison before comparing.** Use the same split, structure, budget and seeds, kept in one shared module.
+2. **Treat a single run as an anecdote.** Confirm with ≥ 3 seeds at full length.
+3. **Hyperparameters beat technique shopping.** The optimizer spread was 0.55%p. Learning rate (+1.70%p), width with dropout (+1.0%p) and patience (+0.58%p) mattered more.
+4. **Keep failed runs.** A worse 6-layer net, BN regressions and a diverged SGD run became the reasons behind each decision.
+5. **Small evaluations are noisy.** 10 images ≈ ±10%p per image; even 200 images ≈ ±2.1%p.
 
-- B6 는 이 10장에서 평균 9.15장을 맞히는 모델이다. 0.7 은 25번에 1번꼴로 나오는 낮은 쪽 결과였다.
-- 더 오래 학습한 exp08 은 코트(75.0% → 86.4%)와 티셔츠/탑(82.8% → 86.1%)이 좋아져 4번(코트)과 3번(티셔츠)을 맞혔다. 8번은 두 모델 모두 셔츠로 봤다 → 최종 모델도 가장 많이 헷갈리는 쌍이다 (5절).
-- 10장은 1장이 10%p 라 점수로 모델을 비교하지는 않는다. 실제 Competition 은 200장이라 흔들림이 줄지만, 그래도 1장 = 0.5%p, 정확도 90% 모델의 점수는 표본 오차만으로 약 **±2.1%p** 흔들린다 (√(0.9 × 0.1 / 200) ≈ 0.021).
-- 이 분석은 저장된 모델로 성능평가만 다시 한 것이다 (학습 · 선택에 쓰지 않음). 기록: [v4 개발일지](v4/개발일지.md) 12-07.
+**Limitations / next steps**
+- Shirt accuracy (66.5%) needs spatial features: a CNN (out of scope here).
+- The 6.6%p gap could shrink by re-searching dropout and weight decay for 53 epochs.
+- Use 5+ seeds and cross-check with a different split seed. The best-epoch comparison of B6 vs exp08 (+0.48%p) is close to the 0.5%p line.
+- Log numbers for every attempt (the other-team recipes in v4 were not logged numerically).
 
----
+## 8. Slides
 
-## 2. 성능 올리기 — 같은 모델을 더 오래 학습 (exp06 → exp07 → exp08, 한민서)
+| Deck | Date | Content |
+|---|---|---|
+| [Midterm (v3) — PDF, 13 slides, KR](docs/slides/v3_midterm_2026-12-01.pdf) | 2026-12-01 | protocol, optimizer comparison, structure/BN/dropout, B6, literature |
+| [Final (v4) — PDF, 13 slides, KR](docs/slides/v4_final_2026-12-08.pdf) | 2026-12-08 | why B6 scored 0.7, exp06→08, BN re-search, other teams' recipes, error analysis |
 
-중간발표 이후 성능을 더 올리려고, **기법(Adam · He · 드롭아웃, BN 없음)은 그대로 두고 학습을 더 길게** 했다: 27 → 32 → 42 → **53 epoch** (학습률은 그만큼 3.91e-4 → 1.927e-4 로 낮춤). 그 결과 val 0.9006 → **0.9064**, test 0.8935 → **0.8983**, 교수님 10장 0.7 → **0.9**.
+## 9. Reproduce
 
-![v4 val 경로](v4/results/report/report_v4_1_path.png)
+Requires Python 3.8 with NumPy and matplotlib (Pillow for the GIFs). No GPU and no downloads are needed: Fashion-MNIST ships in `v*/data/fashion/`.
 
-규칙은 v3 와 같다: 교재 4\~6장 기법만, 같은 데이터 분할(seed 0, train 48,000 / val 12,000), 판단은 **val (seed 3개 평균 ± 표준편차)** 로만, test 는 기록만.
-
-| 단계 | 무엇을 했나 | 채택 설정 (`[1024, 512, 128]`) | val (seed 0·1·2) | test (기록) |
-|---|---|---|---|---|
-| v3 B6 | 중간발표 모델 | `[1024, 512, 256]`, lr 3.91e-4, wd 3.21e-5, DO 0.3 | 0.9006 ± 0.0008 | 0.8935 |
-| **exp06** | 구조 6종 · 배치 · beta · 드롭아웃 스크리닝 → 무작위 탐색 R1 (12회 × 8 epoch) · R2 (범위 좁혀 6회 × 18 epoch) → 상위 2개 seed 3개 확인 | lr 3.95e-4, wd 5.47e-6, DO 0.2326, 32 epoch | 0.9014 ± 0.0008 | 0.8924 |
-| **exp07** | 피라미드 구조 3종 · 낮은 학습률 · `beta2 = 0.99` → `[1024, 512, 128]` 무작위 12회 × 20 epoch → 상위 2개 확인 | lr 2.50e-4, wd 1.00e-5, DO 0.24, 42 epoch | 0.9042 ± 0.0018 | 0.8966 |
-| **exp08** | 낮은 학습률 격자 (1.8e-4\~3.1e-4) · 구조 · 좁은 무작위 12개 × 36 epoch → 상위 2개 seed 3개 × 55 epoch 확인 | **lr 1.927e-4, wd 9.594e-6, DO 0.3014, 53 epoch** | **0.9064 ± 0.0019** | **0.8983** |
-
-- 단계마다 val 이 올랐고 (0.9014 → 0.9042 → 0.9064), 기록만 한 test 도 같은 순서로 올랐다 (0.8924 → 0.8966 → 0.8983).
-- 마지막 층을 256 → 128 로 줄였다 (exp06 구조 비교에서 `[1024, 512, 128]` 이 2위였고, 무작위 탐색 R1 상위 4개가 모두 이 구조).
-- 각 단계 상세 표 · 일지: [`v4/개발일지.md`](v4/개발일지.md), 원본 csv · 그래프: [`v4/results/minseoHan/`](v4/results/minseoHan)
-
-### exp08 후보 2개 (seed 0·1·2, 53 epoch)
-
-| 후보 | lr | wd | 드롭아웃 | val | seed 별 | train − val |
-|---|---|---|---|---|---|---|
-| e8_r03 | 2.17e-4 | 4.27e-6 | 0.2912 | 0.9056 ± 0.0009 | 0.9046 / 0.9062 / 0.9059 | 6.6%p |
-| **e8_r04 (채택)** | 1.927e-4 | 9.594e-6 | 0.3014 | **0.9064 ± 0.0019** | 0.9048 / 0.9058 / 0.9085 | 6.6%p |
-
-두 후보의 차이(0.08%p)는 우연 범위 안이다. 평균이 더 높은 e8_r04 를 채택했다.
-
----
-
-## 3. 왜 올랐나 — 학습률을 낮추고 오래 학습
-
-![v3 B6 vs v4 exp08 학습 곡선](v4/results/report/report_v4_2_curves.png)
-
-- 30 epoch 까지는 두 모델의 val 이 거의 겹친다 (약 0.900). v4 는 학습률이 절반이라 그 뒤에도 val 이 천천히 계속 올라 53 epoch 에 0.9064 에 닿았다.
-- 대신 train 도 계속 올라 **과적합(train − val)은 4.7%p → 6.6%p 로 커졌다.** val · test 가 모두 올랐으므로 이 정도는 감수했다.
-- 같은 판정 기준(v3 3-3절: 최고와의 차이 < max(0.5%p, 두 표준편차의 합) 이면 '비슷함')으로 보면:
-  - v3 보고서 기준값(B6 30 epoch 0.9006) 대비 **+0.58%p → '높음'**
-  - 두 모델을 각자 평균 곡선이 가장 높은 epoch 에서 비교하면 (B6 27 epoch 0.9016 ± 0.0017) **+0.48%p** 로 기준선 근처다. 다만 같은 val 12,000장으로 비교하므로 실제 잡음은 이 기준보다 작고, 단계마다 꾸준히 올랐다는 점에서 v4 가 더 낫다고 판단했다.
-
----
-
-## 4. 다른 기법 — 배치 정규화를 켜 봤지만 오르지 않았다 (김강우)
-
-> **결론** — 배치 정규화(BN)를 켜면 학습률 · 드롭아웃을 다시 찾아도 val 이 약 0.90 에 머물러 exp08 (0.9064) 보다 0.65\~0.80%p 낮았다. **최종 모델은 exp08 그대로.**
-
-교재 6.3.1 은 BN 의 장점으로 학습이 빨라지고, 초깃값에 덜 의존하고, 오버피팅을 억제한다(드롭아웃 필요성 감소)고 한다. 그래서 exp08 설정에서 BN 만 켜 보고, 이어서 BN 에 맞는 학습률 · 드롭아웃을 무작위 탐색으로 다시 찾았다. 구조 · 가중치 감소 · 배치 · 데이터 분할은 exp08 그대로다.
-
-| 설정 (모두 `[1024, 512, 128]`, wd 9.594e-6) | lr | 드롭아웃 | val 53 epoch (seed 0·1·2) | train − val | 교수님 10장 (seed 0) |
-|---|---|---|---|---|---|
-| **exp08 (BN 끔, 최종)** | 1.927e-4 | 0.3014 | **0.9064 ± 0.0019** | 6.6%p | 0.9 |
-| exp08 + BN | 1.927e-4 | 0.3014 | 0.8999 ± 0.0014 | 8.2%p | 0.9 |
-| BN + 탐색 1위 (`bn_r01`) | 4.085e-4 | 0.2499 | 0.8991 ± 0.0031 | 8.6%p | 0.8 |
-| BN + 탐색 2위 (`bn_r09`) | 8.803e-4 | 0.1145 | 0.8984 ± 0.0023 | 8.7%p | 0.9 |
-
-![BN 무작위 탐색 (seed 0, 20 epoch)](v4/results/kangwoo/kangwoo_bnsearch_stage1.png)
-
-- 탐색: lr = 10^uniform(−3.7, −2.5) (2.0e-4\~3.2e-3), 드롭아웃 = uniform(0.1, 0.5) 를 18회 × 20 epoch (seed 0) → 서로 다른 상위 2개를 seed 0·1·2 × 55 epoch 로 확인. 드롭아웃 범위는 교재 예제(0.2)와 Srivastava et al.(2014) 의 은닉층 0.5 를 포함하도록 잡았다.
-- **큰 학습률이 좋을 거라는 예상은 틀렸다.** lr 1.3e-3 이상은 대부분 하위권이었고, 상위는 4\~9e-4 였다 (위 그림 왼쪽).
-- **seed 1개 · 20 epoch 의 1위는 확인 단계에서 사라졌다.** 탐색 1위는 같은 조건(seed 0 · 20 epoch)에서 exp08+BN 보다 0.8%p 높았지만 (0.8992 vs 0.8911), seed 3개 × 53 epoch 로는 0.8991 ± 0.0031 로 exp08+BN 과 비슷했다. seed 3개로 확인하는 이유를 보여 주는 예다.
-- **BN 은 train 만 더 잘 맞췄다.** BN 을 켠 세 설정 모두 train 0.98 이상, 과적합 8.2\~8.7%p 로 exp08 (6.6%p) 보다 컸다. 드롭아웃 · 가중치 감소를 이미 쓰는 이 조합에서는 교재가 말하는 '오버피팅 억제' 효과가 보이지 않았다.
-- 판정 기준(v3 3-3절)으로 세 BN 설정 모두 exp08 대비 **'낮음'** (−0.65 / −0.73 / −0.80%p). test(t10k) 는 재지 않았다.
-- 교수님 10장 (각 seed 0 · 53 epoch 모델, 교수님 코드 그대로): exp08+BN 0.9, 탐색 1위 0.8 (6번 스니커즈 → 샌들 추가로 틀림), 탐색 2위 0.9. 모두 exp08 과 같은 8번(티셔츠 → 셔츠)을 틀렸다. 10장은 기록만 하고 선택에는 쓰지 않았다.
-- 코드: [`v4/experiments/kangwoo/`](v4/experiments/kangwoo) (`bn_on_exp08.py`, `bn_search.py`) · 결과: [`v4/results/kangwoo/`](v4/results/kangwoo) · 상세: [`v4/개발일지.md`](v4/개발일지.md)
-
----
-
-## 5. 제출 모델은 무엇을 가장 많이 틀리나 (test 10,000장)
-
-![클래스별 정확도와 혼동 행렬](v4/results/report/report_v4_3_errors.png)
-
-| 잘 맞힘 (95% 이상) | 약점 |
-|---|---|
-| 바지 98.3% · 가방 97.7% · 스니커즈 97.0% · 샌들 97.0% · 앵클부츠 96.1% | **셔츠 66.5%** · 풀오버 84.9% · 티셔츠/탑 86.1% · 코트 86.4% · 드레스 88.3% |
-
-- **가장 많이 틀리는 것은 셔츠**다. 셔츠 1,000장 중 335장을 틀렸고, 틀린 1,017장 중 셔츠가 정답인 것이 3분의 1이다.
-- 가장 많이 헷갈린 쌍: 셔츠 → 티셔츠/탑 **117장**, 티셔츠/탑 → 셔츠 **100장**, 셔츠 → 풀오버 **98장**, 셔츠 → 코트 **96장**, 코트 → 풀오버 94장. 교수님 10장에서 틀린 1장(8번)도 2위인 티셔츠 → 셔츠였다.
-- v3 B6 대비: 코트 **+11.4%p**, 티셔츠/탑 +3.3%p 로 올랐지만 셔츠 · 드레스는 −5.5%p 내려갔다. 전체로는 +0.48%p.
-
-![가장 많이 헷갈린 4쌍의 실제 이미지](v4/results/report/report_v4_4_error_examples.png)
-
-- 위 이미지는 test 에서 그 쌍에 해당하는 것을 **순서대로 앞 8장** 보여 준 것이다 (골라내지 않음). 28×28 흑백에서는 칼라 · 단추 · 소매 같은 차이가 몇 픽셀뿐이라 사람이 봐도 헷갈리는 것이 많다.
-- MLP 는 이미지를 784개 숫자 한 줄로 펴서 보기 때문에 이런 **위치 · 모양 정보**를 잘 쓰지 못한다. 상의 4종(셔츠 · 티셔츠 · 풀오버 · 코트)을 더 잘 가르려면 이미지 구조를 보는 CNN(교재 7장)이 필요하다 (이번 과제 범위 밖이라 쓰지 않음).
-- 이 분석은 최종 모델을 확정한 **뒤** 성능평가로만 계산했다 (`v4/experiments/report_figures_v4.py`, 결과로 아무것도 바꾸지 않음). 숫자: [`report_v4_confusion_test.csv`](v4/results/report/report_v4_confusion_test.csv) · 틀린 1,017장 목록 [`report_v4_wrong_test.csv`](v4/results/report/report_v4_wrong_test.csv)
-
----
-
-## 6. 규칙 준수
-
-- **test 는 학습 · 선택에 쓰지 않았다.** exp06\~08 은 공통 코드 `team_common.load_train_val` (train · val 만)으로 학습 · 탐색 · 확인했고, `x_test` 는 `final_save_minseo.py` 에서 모델을 만든 뒤 1회만 잰다.
-- 배치 정규화 실험(4절)도 같은 `load_train_val` 로 train · val 만 썼고 test(t10k) 는 재지 않았다. 교수님 10장은 기록만 했다.
-- test 는 단계마다 저장 모델을 만들 때 기록했다 (exp06 · 07 · 08 에서 총 3번). 다음 단계로 갈지와 설정 선택은 val 로 했고, val 순서와 test 순서가 같다.
-- 1절(중간발표 모델 0.7 분석) · 5절(오답 분석)의 클래스별 정확도 · 혼동 행렬 · 교수님 10장은 모델을 확정한 뒤 성능평가로만 했다 (v3 그림 9 와 같은 방식).
-- 교재 4 · 5 · 6장 기법만 썼다 (`MultiLayerNetExtend`, Adam, He, 드롭아웃, 가중치 감소). 6층 이하.
-- 숫자는 모두 `v4/results/` csv 와 [`v4/개발일지.md`](v4/개발일지.md) 에 그대로 있다.
-
----
-
-## 7. 최종 발표까지 역할 분담 (12-02\~)
-
-| 팀원 | 할 일 |
-|---|---|
-| 한민서 | 지금 구조 · 기법 그대로 **파라미터를 조정**해서 정확도 높이기 |
-| 김강우 | **배치 정규화 등 다른 기법을 추가**해 보는 실험 → BN 실험 완료, val 이 오르지 않아 채택 안 함 (4절) |
-| 유민 | **다른 조 발표 자료(PPT)** 를 보고 우리 모델 · 발표를 어떻게 개선할지 찾기 → 9 · 12조 방법을 적용해 봤지만 결과가 좋지 않아 exp08 을 최종으로 추천 (아래) |
-
-실험 결과는 PR 로 올리고, 이 문서와 `v4/` 에 이어서 정리한다. 더 나은 모델이 나오면 같은 기준(같은 분할 · seed 3개 · val 로 판단)으로 비교해 최종 모델을 바꾼다. → 12-07 기준 세 명 모두 **exp08 유지**로 결론.
-
-### 유민 — 다른 조 PPT 검토 (12-07)
-
-- 다른 조 PPT 중 **은닉층 1024 를 쓴 두 조(9조, 12조)** 를 유심히 보고, 그 학습 방법을 우리 조 학습에 적용해 봤다 → **결과가 좋지 않았다.**
-- 12조는 학습 데이터 60,000장을 모두 학습에 썼는데, 이 방법도 별로 좋지 않은 것 같다는 판단.
-- 다 해 보지는 않았지만, 학습 방법을 바꿀수록 정확도가 낮아지거나 과적합이 커지는 경향 → **한민서 exp08 을 최종으로 하는 것이 낫다.**
-- 수치(설정 · val)는 따로 받지 않아 적지 않았다 (유민 보고를 그대로 옮김).
-- 참고 (60,000장 전부 학습): 우리도 v3 에서 B6 설정을 train + val 60,000장으로 다시 학습해 봤다 → test 0.8935 → 0.8950 으로 거의 같았다 ([v3 개발일지](v3/개발일지.md) 12-01). 60,000장을 다 쓰면 val 이 남지 않아 과적합 · 멈출 epoch 을 확인할 수 없으므로, v4 는 train 48,000 / val 12,000 분할을 유지했다.
-
----
-
-## 8. 저장소 안내
-
-```text
-fashion-mnist-optimization-team-project/
-├── README.md            [보고서] v4 최종 보고서 (이 문서)
-├── LICENSE              [저작권] 13조 All rights reserved · 교재 코드 · 데이터는 원저작자 MIT
-├── 협업가이드.md          [협업] Git · 브랜치 · 커밋 · PR 방법
-├── v4/                  [최종 발표] 교수님 PC 의 Neural_net 폴더와 같은 구조
-│   ├── 개발일지.md               v4 실험 기록 표 · 일지 (12-01~)
-│   ├── common/ · data/          교재 코드 (수정 금지) · Fashion-MNIST 원본
-│   ├── Competition/             pkl 확인 (check_Team13.py)
-│   ├── experiments/
-│   │   ├── team_common.py           공통 조건 (v3 와 같음)
-│   │   ├── minseoHan/               exp06 · exp07 · exp08 · final_save_minseo.py
-│   │   ├── kangwoo/                 bn_on_exp08.py · bn_search.py (배치 정규화 실험)
-│   │   └── report_figures_v4.py     이 문서의 그림 4장 (경로 · 학습 곡선 · 오답 분석 2장)
-│   └── results/                 minseoHan/ (exp06~08 csv · png) · kangwoo/ (BN 실험 csv · png) · report/ (이 문서 그림)
-├── v3/                  [중간발표] v3 보고서 · 코드 · 결과 · 개발일지 (12-01 까지, 그대로 보관)
-├── v1/ · v2/            [이전 버전] 공통 코드 이전의 초기 실험 (11/25)
-└── .github/             PR 템플릿, CODEOWNERS
+```bash
+cd v4/experiments/minseoHan
+python final_save_minseo.py               # final model: train 48k → test once → ../../Competition/network_Team13_minseo.pkl
 ```
 
-- 실험 코드는 `v4/experiments/minseoHan/` 안에서 실행한다: `python exp08_final_push.py`
-- v3 의 실험(옵티마이저 4개 비교, 구조 · 드롭아웃 실험)과 그 근거는 [v3/README.md](v3/README.md) 에 있다.
+```bash
+cd v4/experiments/kangwoo
+python long_epochs_exp08.py 0 quick       # code check (1,000 images, 2 epochs); drop "quick" for the real 400-epoch run
+```
 
----
+```bash
+cd v3/experiments
+python s2_compare.py                      # v3 four-optimizer comparison table from the stored csv files
+```
 
-## 저작권
+```bash
+python docs/make_readme_figures.py        # regenerate the README GIFs from csv files
+```
 
-© 2026 신경망 13조 (김강우, 유민, 한민서). All rights reserved.
-이 저장소의 실험 코드 · 결과 · 문서는 허락 없이 복제 · 수정 · 배포하거나 다른 과제 · 대회 제출물에 쓸 수 없습니다.
-교재 코드(`v3/common/`, `v4/common/`, `v3/ch06/` 의 교재 원본 부분)와 Fashion-MNIST 데이터(`v3/data/`, `v4/data/`)는 각 원저작자의 MIT 라이선스를 따릅니다. 자세한 내용은 [LICENSE](LICENSE) 참고.
+```bash
+cd v4/Competition
+python check_Team13.py                    # grade a pickle the way the professor does (needs test_data.pkl, not in git)
+```
+
+Seeds are fixed per run. A rerun reproduces the same model: the seed 0 · epoch 53 checkpoint matched the submitted pickle to 5e-14. Thread counts did not change the results.
+
+## 10. Repository layout
+
+```text
+.
+├── README.md · README.ko.md    this overview (EN · KR)
+├── docs/
+│   ├── slides/                 midterm & final decks (PDF)
+│   ├── assets/                 README GIFs
+│   └── make_readme_figures.py
+├── v4/                         final (12/02–12/08) — mirrors the grader's Neural_net/ folder
+│   ├── README.md               full v4 report (KR)
+│   ├── 개발일지.md              experiment log: every run, every number (KR)
+│   ├── common/ · data/         textbook code (unmodified) · Fashion-MNIST
+│   ├── experiments/            team_common.py · minseoHan/ (exp06–08, final_save) · kangwoo/ (BN, 400 epochs)
+│   ├── results/                csv + png per track
+│   └── Competition/            check_Team13.py (grader replica)
+├── v3/                         midterm (11/28–12/01) — same layout, 4 optimizer tracks, full report
+├── v2/ · v1/                   early designs (11/25)
+├── 협업가이드.md                 Git workflow guide for the team (KR)
+└── LICENSE
+```
+
+Not in git on purpose: `*.pkl` (models, the professor's sample data) and the professor's grading script, which contains contact info.
+
+## 11. References
+
+- Xiao, Rasul, Vollgraf (2017). *Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms.* [arXiv:1708.07747](https://arxiv.org/abs/1708.07747) · [zalandoresearch/fashion-mnist](https://github.com/zalandoresearch/fashion-mnist)
+- Choi et al. (2019). *On Empirical Comparisons of Optimizers for Deep Learning.* [arXiv:1910.05446](https://arxiv.org/abs/1910.05446)
+- Wilson et al. (2017). *The Marginal Value of Adaptive Gradient Methods in Machine Learning.* [arXiv:1705.08292](https://arxiv.org/abs/1705.08292)
+- Kingma & Ba (2015). *Adam.* [arXiv:1412.6980](https://arxiv.org/abs/1412.6980) · Duchi, Hazan, Singer (2011). *AdaGrad.* JMLR 12
+- He et al. (2015). *Delving Deep into Rectifiers.* [arXiv:1502.01852](https://arxiv.org/abs/1502.01852) · Glorot & Bengio (2010). AISTATS
+- Ioffe & Szegedy (2015). *Batch Normalization.* [arXiv:1502.03167](https://arxiv.org/abs/1502.03167)
+- Srivastava et al. (2014). *Dropout.* JMLR 15 · Li et al. (2019). *Disharmony between Dropout and Batch Normalization.* [arXiv:1801.05134](https://arxiv.org/abs/1801.05134)
+- Bergstra & Bengio (2012). *Random Search for Hyper-Parameter Optimization.* JMLR 13 · Li et al. (2018). *Hyperband.* [arXiv:1603.06560](https://arxiv.org/abs/1603.06560)
+- Keskar et al. (2017). *On Large-Batch Training for Deep Learning.* [arXiv:1609.04836](https://arxiv.org/abs/1609.04836)
+- Textbook code: [WegraLee/deep-learning-from-scratch](https://github.com/WegraLee/deep-learning-from-scratch) (`common/`, `ch06/`)
+
+## Team
+
+| | Role |
+|---|---|
+| **김강우** (lead) | shared experiment framework, SGD & Adam tracks, structure/regularization studies, BN re-search, 400-epoch analysis, reports |
+| **유민** | Momentum track, BN comparison, review of other teams' methods |
+| **한민서** | AdaGrad track, stages 0–5, v4 re-tuning (exp06–08 → final model), pickle size reduction |
+
+## License
+
+© 2026 Team 13 (김강우, 유민, 한민서). All rights reserved. Experiment code, results and documents may not be copied, modified, redistributed, or reused in other coursework or competitions without permission. Textbook code (`common/`, `ch06/`) and Fashion-MNIST data follow their original MIT licenses. See [LICENSE](LICENSE).
